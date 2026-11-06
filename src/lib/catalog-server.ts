@@ -93,15 +93,32 @@ export const fetchKitchen = createServerFn({ method: 'GET' })
   })
 
 /**
+ * Today's date in America/Toronto as a local Date (weekStartKey reads local getters).
+ * Matches admin_private.current_week() in the admin dashboard, and keeps SSR
+ * deterministic instead of following the server's UTC clock.
+ */
+function torontoToday(): Date {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Toronto',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const get = (type: string) =>
+    Number(parts.find((p) => p.type === type)?.value)
+  return new Date(get('year'), get('month') - 1, get('day'))
+}
+
+/**
  * The admin's "kitchen of the week" override for this week, if any. The caller
- * falls back to pickFeaturedKitchen. Week key is computed on the server's clock.
+ * falls back to pickFeaturedKitchen. Week key is Toronto's week.
  */
 export const fetchFeaturedOverride = createServerFn({ method: 'GET' }).handler(
   async (): Promise<{
     weekKey: string
     override: FeaturedOverride | null
   }> => {
-    const weekKey = weekStartKey()
+    const weekKey = weekStartKey(torontoToday())
     const { data, error } = await getSupabaseServerClient()
       .from('featured_kitchens')
       .select('kitchen_id, headline, image_url')
