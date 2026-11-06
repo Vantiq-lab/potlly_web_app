@@ -40,7 +40,11 @@ export const Route = createFileRoute('/_store/kitchen/$id')({
         { property: 'og:title', content: kitchen.name },
         {
           property: 'og:description',
-          content: `${description} Order on Potlly.`.trim(),
+          content:
+            `${description}${/[.!?]$/.test(description) ? '' : '.'} Order on Potlly.`.replace(
+              /^\. /,
+              '',
+            ),
         },
         { property: 'og:type', content: 'restaurant' },
         ...(kitchen.imageUrl

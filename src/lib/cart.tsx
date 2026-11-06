@@ -107,7 +107,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       persist({ kitchenId: kitchen.id, kitchenName: kitchen.name, lines })
       // One id so quick repeat adds update this toast instead of stacking.
       toast.success(
-        quantity > 1 ? `Added ${quantity} × ${dish.name}` : `Added ${dish.name}`,
+        quantity > 1
+          ? `Added ${quantity} × ${dish.name}`
+          : `Added ${dish.name}`,
         {
           id: 'cart-add',
           description: `From ${kitchen.name}`,

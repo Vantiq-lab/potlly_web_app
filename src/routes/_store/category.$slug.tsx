@@ -24,7 +24,7 @@ function CategoryPage() {
         title={category.label}
         description={`${list.length} ${list.length === 1 ? 'dish' : 'dishes'} from kitchens on Potlly.`}
       />
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {list.map((d) => {
           const k = getKitchen(kitchens, d.kitchenId)
           return k ? (

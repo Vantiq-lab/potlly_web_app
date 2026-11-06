@@ -20,6 +20,7 @@ import {
 import { NEXT_STATUS } from '#/components/cook/OrderBoard'
 import { AcceptDialog, ReasonDialog } from '#/components/cook/OrderDialogs'
 import { kitchenOrders } from '#/lib/mock'
+import { toastOrder } from '#/lib/order-toast'
 import type { Order } from '#/lib/mock'
 
 export const Route = createFileRoute('/cook/orders/$id')({
@@ -85,7 +86,12 @@ function CookOrderDetail() {
               </>
             ) : null}
             {next ? (
-              <Button onClick={() => setOrder({ ...order, status: next })}>
+              <Button
+                onClick={() => {
+                  setOrder({ ...order, status: next })
+                  toastOrder(order, 'moved', next)
+                }}
+              >
                 Move to {next}
               </Button>
             ) : null}
@@ -154,7 +160,10 @@ function CookOrderDetail() {
               <Button
                 variant="secondary"
                 className="mt-3 w-full print:hidden"
-                onClick={() => setOrder({ ...order, paid: true })}
+                onClick={() => {
+                  setOrder({ ...order, paid: true })
+                  toastOrder(order, 'paid')
+                }}
               >
                 Mark as paid
               </Button>
@@ -185,6 +194,7 @@ function CookOrderDetail() {
             readyBy: readyBy ?? o.scheduledFor,
             deliveryFee: finalFee ?? o.deliveryFee,
           })
+          toastOrder(o, 'accepted')
           close()
         }}
       />
@@ -197,6 +207,7 @@ function CookOrderDetail() {
             ...o,
             status: dialog === 'cancel' ? 'cancelled' : 'declined',
           })
+          toastOrder(o, dialog === 'cancel' ? 'cancelled' : 'declined')
           close()
         }}
       />

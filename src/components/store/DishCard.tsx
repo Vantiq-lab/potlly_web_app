@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { PlusIcon } from '@phosphor-icons/react'
-import { CATEGORY_ICONS, FoodThumb, toneFor } from '../domain'
+import { ClockIcon, PlusIcon } from '@phosphor-icons/react'
+import { CATEGORY_ICONS, FoodThumb, Rating, toneFor } from '../domain'
 import { useCart } from '#/lib/cart'
 import { formatPrice } from '#/lib/format'
 import type { Dish, Kitchen } from '#/lib/catalog'
 
-/** Horizontal dish row used on menus and search results. */
+/** Vertical dish card (image, name, kitchen, ETA, rating) used on menus and search results. */
 export function DishCard({
   dish,
   kitchen,
@@ -13,7 +13,10 @@ export function DishCard({
 }: {
   dish: Dish
   /** Needed for the cart (one kitchen at a time) and the kitchen name line. */
-  kitchen: Pick<Kitchen, 'id' | 'name'>
+  kitchen: Pick<
+    Kitchen,
+    'id' | 'name' | 'deliveryEta' | 'rating' | 'ratingCount'
+  >
   showKitchen?: boolean
 }) {
   const { add } = useCart()
@@ -22,29 +25,48 @@ export function DishCard({
     params: { id: dish.kitchenId, dishId: dish.id },
   } as const
   return (
-    <div className="flex gap-4 rounded-card border border-line bg-surface-raised p-3 transition-colors hover:border-line-strong">
-      <Link {...linkProps} className="shrink-0 overflow-hidden rounded-tile">
+    <div className="flex flex-col gap-2 rounded-card border border-line bg-surface-raised p-2 sm:gap-3 sm:p-3 transition-colors hover:border-line-strong">
+      <Link {...linkProps} className="block overflow-hidden rounded-tile">
         <FoodThumb
           label={dish.name}
           src={dish.imageUrl}
           tone={toneFor(dish.kitchenId)}
           icon={CATEGORY_ICONS[dish.categorySlug]}
-          className="size-24"
+          className="aspect-[4/3] w-full"
         />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col">
-        <Link {...linkProps} className="font-medium text-fg hover:text-brand">
+        <Link
+          {...linkProps}
+          className="truncate font-medium text-fg hover:text-brand"
+        >
           {dish.name}
         </Link>
         {showKitchen ? (
-          <p className="text-xs text-fg-muted">{kitchen.name}</p>
+          <p className="truncate text-xs text-fg-muted">{kitchen.name}</p>
         ) : null}
+        {/* Description hidden for now (kept for easy restore):
         {dish.description ? (
           <p className="mt-1 line-clamp-2 text-sm text-fg-muted">
             {dish.description}
           </p>
-        ) : null}
-        <div className="mt-auto flex items-center justify-between pt-2">
+        ) : null} */}
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg-muted">
+          {kitchen.deliveryEta ? (
+            <span className="inline-flex items-center gap-1">
+              <ClockIcon size={13} />
+              {kitchen.deliveryEta}
+            </span>
+          ) : null}
+          {kitchen.ratingCount > 0 ? (
+            <Rating
+              value={kitchen.rating}
+              count={kitchen.ratingCount}
+              className="text-xs"
+            />
+          ) : null}
+        </div>
+        <div className="mt-auto flex items-center justify-between pt-3">
           <span className="text-sm font-semibold text-fg tabular-nums">
             {formatPrice(dish.price)}
           </span>

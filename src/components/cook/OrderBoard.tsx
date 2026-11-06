@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { Link } from '@tanstack/react-router'
+import { toastOrder } from '#/lib/order-toast'
 import {
   CalendarBlankIcon,
   CheckIcon,
@@ -76,7 +77,9 @@ export function OrderBoard({ initial }: { initial: Order[] }) {
 
   const advance = (o: Order) => {
     const next = NEXT_STATUS[o.status]
-    if (next) update(o.id, { status: next })
+    if (!next) return
+    update(o.id, { status: next })
+    toastOrder(o, 'moved', next)
   }
 
   const onKey = (o: Order) => (e: KeyboardEvent<HTMLElement>) => {
@@ -135,7 +138,10 @@ export function OrderBoard({ initial }: { initial: Order[] }) {
                           <Button
                             size="sm"
                             variant="secondary"
-                            onClick={() => update(o.id, { paid: true })}
+                            onClick={() => {
+                              update(o.id, { paid: true })
+                              toastOrder(o, 'paid')
+                            }}
                           >
                             Mark paid
                           </Button>
@@ -173,6 +179,7 @@ export function OrderBoard({ initial }: { initial: Order[] }) {
             readyBy: readyBy ?? o.scheduledFor,
             deliveryFee: finalFee ?? o.deliveryFee,
           })
+          toastOrder(o, 'accepted')
           setAccepting(null)
         }}
       />
@@ -182,6 +189,7 @@ export function OrderBoard({ initial }: { initial: Order[] }) {
         onClose={() => setDeclining(null)}
         onConfirm={(o) => {
           update(o.id, { status: 'declined' })
+          toastOrder(o, 'declined')
           setDeclining(null)
         }}
       />

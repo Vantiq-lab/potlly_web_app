@@ -27,7 +27,7 @@ function Collection() {
   return (
     <>
       <PageHeader title={c.title} description={c.subtitle} />
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {c.dishes.map((d) => {
           const k = getKitchen(kitchens, d.kitchenId)
           return k ? (
