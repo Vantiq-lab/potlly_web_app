@@ -77,11 +77,7 @@ export function BarSpark({
 }) {
   const max = Math.max(...values, 1)
   return (
-    <div
-      role="img"
-      aria-label={label}
-      className="flex h-14 items-end gap-0.75"
-    >
+    <div role="img" aria-label={label} className="flex h-14 items-end gap-0.75">
       {values.map((v, i) => (
         <span
           key={i}

@@ -8,8 +8,8 @@
  * server re-checks the same rules in `place_order()` (see the orders
  * migration); these helpers only decide what the customer is offered.
  */
-import {   WEEKDAYS } from './operating-hours'
-import type {DayKey, OperatingHours} from './operating-hours';
+import { WEEKDAYS } from './operating-hours'
+import type { DayKey, OperatingHours } from './operating-hours'
 
 export const DEFAULT_TIMEZONE = 'America/Toronto'
 

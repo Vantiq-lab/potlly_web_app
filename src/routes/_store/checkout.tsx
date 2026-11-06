@@ -13,8 +13,11 @@ import { CartSummary } from '#/components/store/CartSummary'
 import { useCart } from '#/lib/cart'
 import { formatFeeRange } from '#/lib/format'
 import { kitchenById, kitchens } from '#/lib/mock'
+import { requireSession } from '#/lib/session'
 
 export const Route = createFileRoute('/_store/checkout')({
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.session, location.href),
   component: Checkout,
 })
 

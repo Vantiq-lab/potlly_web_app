@@ -3,8 +3,11 @@ import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
 import { Stars } from '#/components/domain'
 import { kitchenById, reviews } from '#/lib/mock'
+import { requireSession } from '#/lib/session'
 
 export const Route = createFileRoute('/_store/account/reviews')({
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.session, location.href),
   component: () => {
     const mine = reviews.filter((r) => r.isMine)
     return (

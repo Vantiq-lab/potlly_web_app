@@ -5,8 +5,11 @@ import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
 import { Button } from '#/components/ui/Button'
 import { TextArea, TextField } from '#/components/ui/Field'
+import { requireSession } from '#/lib/session'
 
 export const Route = createFileRoute('/_store/account/delete')({
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.session, location.href),
   component: DeleteAccount,
 })
 

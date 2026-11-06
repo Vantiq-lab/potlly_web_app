@@ -8,8 +8,11 @@ import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
 import { Button } from '#/components/ui/Button'
 import { cx } from '#/lib/cx'
+import { requireSession } from '#/lib/session'
 
 export const Route = createFileRoute('/_store/notifications')({
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.session, location.href),
   component: Inbox,
 })
 

@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react'
 import { Button } from '#/components/ui/Button'
 import { ChoiceGroup, TextField } from '#/components/ui/Field'
+import { FormError } from '#/components/ui/FormError'
+import { signUp } from '#/lib/auth'
 import { TERMS_URL } from '#/lib/terms'
 
 export const Route = createFileRoute('/_auth/sign-up')({
@@ -10,20 +12,49 @@ export const Route = createFileRoute('/_auth/sign-up')({
   component: SignUp,
 })
 
-// TODO(auth): supabase.auth.signUp with options.data { full_name, role,
-// terms_accepted_at, terms_version (TERMS_VERSION), referral_code? }.
 // Signup triggers create the profile, the chef stub kitchen and the referral row.
-// data.session === null means email confirmation is required: show the check-email step.
+// No session back from signUp means email confirmation is required: show the check-email step.
 function SignUp() {
+  const router = useRouter()
   const [role, setRole] = useState<'customer' | 'chef'>('customer')
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [agreed, setAgreed] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const codeError =
     code && !/^POT-[A-Z0-9]{4}$/i.test(code)
       ? 'Codes look like POT-7K2Q'
       : undefined
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!agreed || codeError) return
+    setBusy(true)
+    setError(null)
+    try {
+      const { needsConfirmation } = await signUp({
+        email,
+        password,
+        fullName,
+        role,
+        referralCode: code || undefined,
+      })
+      if (needsConfirmation) {
+        setSentTo(email)
+        setBusy(false)
+        return
+      }
+      await router.invalidate()
+      await router.navigate({ to: role === 'chef' ? '/cook' : '/' })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create account.')
+      setBusy(false)
+    }
+  }
 
   if (sentTo) {
     return (
@@ -64,13 +95,8 @@ function SignUp() {
       <p className="mt-2 text-fg-muted">
         Order from home kitchens, or open your own.
       </p>
-      <form
-        className="mt-8 flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (agreed && !codeError) setSentTo(email)
-        }}
-      >
+      <form className="mt-8 flex flex-col gap-4" onSubmit={onSubmit}>
+        <FormError message={error} />
         <ChoiceGroup
           label="I want to"
           value={role}
@@ -80,7 +106,13 @@ function SignUp() {
             { value: 'chef', label: 'Cook and sell' },
           ]}
         />
-        <TextField label="Full name" autoComplete="name" required />
+        <TextField
+          label="Full name"
+          autoComplete="name"
+          required
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+        />
         <TextField
           label="Email"
           type="email"
@@ -95,6 +127,8 @@ function SignUp() {
           autoComplete="new-password"
           required
           minLength={8}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           hint="At least 8 characters."
         />
         <TextField
@@ -124,8 +158,12 @@ function SignUp() {
             </a>
           </span>
         </label>
-        <Button type="submit" className="h-11" disabled={!agreed}>
-          {role === 'chef' ? 'Create kitchen account' : 'Create account'}
+        <Button type="submit" className="h-11" disabled={!agreed || busy}>
+          {busy
+            ? 'Creating account...'
+            : role === 'chef'
+              ? 'Create kitchen account'
+              : 'Create account'}
         </Button>
       </form>
       <p className="mt-6 text-sm text-fg-muted">

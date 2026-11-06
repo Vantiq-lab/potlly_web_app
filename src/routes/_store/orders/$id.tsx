@@ -11,8 +11,11 @@ import {
   timingLabel,
 } from '#/components/OrderDetail'
 import { kitchenById, myOrders } from '#/lib/mock'
+import { requireSession } from '#/lib/session'
 
 export const Route = createFileRoute('/_store/orders/$id')({
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.session, location.href),
   loader: ({ params }) => {
     const order = myOrders.find((o) => o.id === params.id)
     if (!order) throw notFound()

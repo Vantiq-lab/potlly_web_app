@@ -6,10 +6,13 @@ import { Card } from '#/components/ui/Card'
 import { TextArea } from '#/components/ui/Field'
 import { cx } from '#/lib/cx'
 import { reviews } from '#/lib/mock'
+import { requireSession } from '#/lib/session'
 
 const kitchenRoute = getRouteApi('/_store/kitchen/$id')
 
 export const Route = createFileRoute('/_store/kitchen/$id/review')({
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.session, location.href),
   component: WriteReview,
 })
 

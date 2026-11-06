@@ -6,8 +6,11 @@ import { FoodThumb, OrderStatusBadge, formatDate } from '#/components/domain'
 import { formatPrice } from '#/lib/format'
 import { kitchenById, myOrders, orderTotal } from '#/lib/mock'
 import type { Order } from '#/lib/mock'
+import { requireSession } from '#/lib/session'
 
 export const Route = createFileRoute('/_store/orders/')({
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.session, location.href),
   component: MyOrders,
 })
 

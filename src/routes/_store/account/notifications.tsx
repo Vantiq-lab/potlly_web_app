@@ -3,8 +3,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
 import { Toggle } from '#/components/ui/Field'
+import { requireSession } from '#/lib/session'
 
 export const Route = createFileRoute('/_store/account/notifications')({
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.session, location.href),
   component: Prefs,
 })
 

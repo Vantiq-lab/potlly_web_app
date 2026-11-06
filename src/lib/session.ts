@@ -16,7 +16,7 @@ export const fetchSession = createServerFn({ method: 'GET' }).handler(
   async (): Promise<Session | null> => {
     const supabase = getSupabaseServerClient()
     const { data, error } = await supabase.auth.getUser()
-    if (error || !data.user) return null
+    if (error) return null
 
     const { data: profile } = await supabase
       .from('profiles')
@@ -38,7 +38,6 @@ export function requireSession(
   href: string,
 ): asserts session is Session {
   if (!session) {
-    // eslint-disable-next-line @typescript-eslint/only-throw-error
     throw redirect({ to: '/sign-in', search: { redirect: href } })
   }
 }

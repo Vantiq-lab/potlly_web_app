@@ -13,8 +13,11 @@ import { Card } from '#/components/ui/Card'
 import { Button } from '#/components/ui/Button'
 import { SelectField, TextField } from '#/components/ui/Field'
 import { AREAS, DEFAULT_AREA, areaLabel } from '#/lib/catalog-constants'
+import { requireSession } from '#/lib/session'
 
 export const Route = createFileRoute('/_store/account/')({
+  beforeLoad: ({ context, location }) =>
+    requireSession(context.session, location.href),
   component: Account,
 })
 
