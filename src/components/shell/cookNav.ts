@@ -35,13 +35,7 @@ export const cookNav: NavGroup[] = [
   {
     items: [
       { to: '/cook', label: 'Home', icon: HouseIcon, exact: true },
-      {
-        to: '/cook/orders',
-        label: 'Orders',
-        icon: ReceiptIcon,
-        count: 2,
-        dot: true,
-      },
+      { to: '/cook/orders', label: 'Orders', icon: ReceiptIcon },
       { to: '/cook/analytics', label: 'Analytics', icon: ChartLineUpIcon },
     ],
   },

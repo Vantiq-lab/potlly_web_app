@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import {
   BellIcon,
   CaretRightIcon,
@@ -12,7 +12,10 @@ import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
 import { Button } from '#/components/ui/Button'
 import { SelectField, TextField } from '#/components/ui/Field'
-import { AREAS, DEFAULT_AREA, areaLabel } from '#/lib/catalog-constants'
+import { AREAS, areaLabel } from '#/lib/catalog-constants'
+import { areaById, saveAreaCookie } from '#/lib/area'
+import { useArea } from '#/lib/useCatalog'
+import { useSession } from '#/lib/useSession'
 import { requireSession } from '#/lib/session'
 import { SignOutButton } from '#/components/SignOutButton'
 
@@ -31,8 +34,11 @@ const LINKS = [
   { to: '/account/delete', label: 'Delete account', icon: TrashIcon },
 ] as const
 
-// TODO(auth+data): R/W profiles (full_name, phone). Area is stored locally on this device.
+// TODO(data, Phase 4): R/W profiles (full_name, phone). The city is a cookie (lib/area.ts).
 function Account() {
+  const session = useSession()
+  const area = useArea()
+  const router = useRouter()
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
@@ -41,15 +47,28 @@ function Account() {
       />
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px]">
         <Card className="flex flex-col gap-4 p-5">
-          <TextField label="Full name" defaultValue="Chidinma Okeke" />
-          <TextField label="Phone" type="tel" defaultValue="(647) 555-0142" />
+          <TextField label="Full name" defaultValue={session?.fullName} />
+          <TextField
+            label="Email"
+            type="email"
+            value={session?.email ?? ''}
+            disabled
+            readOnly
+          />
+          <TextField label="Phone" type="tel" placeholder="(647) 555-0142" />
           <SelectField
             label="Your city"
-            defaultValue={areaLabel(DEFAULT_AREA)}
-            hint="We show kitchens that deliver here."
+            value={area.id}
+            onChange={(e) => {
+              saveAreaCookie(areaById(e.target.value))
+              void router.invalidate()
+            }}
+            hint="Kitchens near here show first. Saved on this browser."
           >
             {AREAS.map((a) => (
-              <option key={a.id}>{areaLabel(a)}</option>
+              <option key={a.id} value={a.id}>
+                {areaLabel(a)}
+              </option>
             ))}
           </SelectField>
           <div className="flex gap-2">

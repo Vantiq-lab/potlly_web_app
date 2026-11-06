@@ -38,3 +38,72 @@ export const fetchMyOrder = createServerFn({ method: 'GET' })
     }
     return data ? rowToOrder(data) : null
   })
+
+export interface KitchenOrders {
+  kitchen: { id: string; name: string } | null
+  orders: Order[]
+  /** profiles.notification_prefs.newOrders (defaults to on, like mobile). */
+  newOrderAlerts: boolean
+}
+
+/**
+ * The signed-in chef's kitchen and its orders (newest first, 200 like mobile's
+ * kitchen-orders-store). RLS lets the owner read their kitchen's orders.
+ */
+export const fetchKitchenOrders = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<KitchenOrders> => {
+    const supabase = getSupabaseServerClient()
+    const { data: auth } = await supabase.auth.getUser()
+    if (!auth.user) return { kitchen: null, orders: [], newOrderAlerts: false }
+
+    const [kitchenRes, profileRes] = await Promise.all([
+      supabase
+        .from('kitchens')
+        .select('id, name')
+        .eq('owner_id', auth.user.id)
+        .maybeSingle<{ id: string; name: string }>(),
+      supabase
+        .from('profiles')
+        .select('notification_prefs')
+        .eq('id', auth.user.id)
+        .maybeSingle<{
+          notification_prefs: {
+            newOrders?: boolean
+            orderContacts?: boolean
+          } | null
+        }>(),
+    ])
+    if (kitchenRes.error) throw new Error(kitchenRes.error.message)
+    // Same rule as mobile's normalizeNotificationPrefs and the notify-order function:
+    // fall back to the legacy orderContacts key; only an explicit false turns it off.
+    const prefs = profileRes.data?.notification_prefs
+    const newOrderAlerts = (prefs?.newOrders ?? prefs?.orderContacts) !== false
+    if (!kitchenRes.data) return { kitchen: null, orders: [], newOrderAlerts }
+
+    const { data, error } = await supabase
+      .from('orders')
+      .select(ORDER_COLUMNS)
+      .eq('kitchen_id', kitchenRes.data.id)
+      .order('created_at', { ascending: false })
+      .limit(200)
+    if (error) throw new Error(error.message)
+    return {
+      kitchen: kitchenRes.data,
+      orders: (data as unknown as OrderRow[]).map((r) => rowToOrder(r)),
+      newOrderAlerts,
+    }
+  },
+)
+
+/** Requests waiting for the signed-in chef's reply (sidebar badge). */
+export const fetchRequestedCount = createServerFn({ method: 'GET' })
+  .validator((kitchenId: string) => kitchenId)
+  .handler(async ({ data: kitchenId }): Promise<number> => {
+    const { count, error } = await getSupabaseServerClient()
+      .from('orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('kitchen_id', kitchenId)
+      .eq('status', 'requested')
+    if (error) throw new Error(error.message)
+    return count ?? 0
+  })

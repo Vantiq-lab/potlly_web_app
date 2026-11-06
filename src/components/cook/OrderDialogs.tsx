@@ -9,7 +9,8 @@ import {
   formatFeeRange,
   sanitizePriceInput,
 } from '#/lib/format'
-import type { Order } from '#/lib/mock'
+import { quotedMax } from '#/lib/ordering'
+import type { Order } from '#/lib/ordering'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -31,6 +32,8 @@ export interface AcceptResult {
   readyBy: string | null
   /** Cents; only for a delivery order with a fee range. */
   finalFee: number | null
+  /** Optional note shown to the customer (orders.kitchen_note). */
+  note: string | null
 }
 
 /**
@@ -50,19 +53,20 @@ export function AcceptDialog({
 }) {
   const [readyBy, setReadyBy] = useState('')
   const [fee, setFee] = useState('')
+  const [note, setNote] = useState('')
 
   useEffect(() => {
     if (order) {
       setReadyBy(defaultReadyBy())
       setFee('')
+      setNote('')
     }
   }, [order])
 
-  const asap = order !== null && !order.scheduledFor
-  const range =
-    order?.fulfilment === 'delivery' && order.deliveryFeeMax !== undefined
-      ? { min: order.deliveryFee, max: order.deliveryFeeMax }
-      : null
+  const asap = order !== null && order.timing === 'asap'
+  // quotedMax: a requested delivery order whose fee is still a range.
+  const max = order ? quotedMax(order) : null
+  const range = order && max !== null ? { min: order.deliveryFee, max } : null
 
   const readyDate = readyBy ? new Date(readyBy) : null
   const readyError =
@@ -93,7 +97,7 @@ export function AcceptDialog({
       title={order ? `Accept ${order.code}` : 'Accept order'}
       description={
         order
-          ? `${order.customer} will be told when to expect it. You can still cancel later.`
+          ? `${order.customerName} will be told when to expect it. You can still cancel later.`
           : undefined
       }
       footer={
@@ -108,6 +112,7 @@ export function AcceptDialog({
               onConfirm(order, {
                 readyBy: asap && readyDate ? readyDate.toISOString() : null,
                 finalFee: range ? (feeCents ?? null) : null,
+                note: note.trim() || null,
               })
             }
           >
@@ -153,6 +158,13 @@ export function AcceptDialog({
             hint={`The customer saw ${formatFeeRange(range.min, range.max)}. Required for a fee range.`}
           />
         ) : null}
+        <TextArea
+          label="Note for the customer (optional)"
+          rows={2}
+          placeholder="e.g. I'll text when I'm outside"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
       </div>
     </Modal>
   )
@@ -207,7 +219,7 @@ export function ReasonDialog({
       }
       description={
         mode === 'decline'
-          ? `${order?.customer ?? 'The customer'} is told straight away. Adding a reason helps them order again.`
+          ? `${order?.customerName ?? 'The customer'} is told straight away. Adding a reason helps them order again.`
           : 'The customer is told straight away. Cancelling an accepted order costs challenge points.'
       }
       footer={
