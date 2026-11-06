@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import type { Order, OrderStatus } from './mock'
+import type { Order, OrderStatus } from './ordering'
 
 type OrderEvent = 'accepted' | 'declined' | 'cancelled' | 'paid' | 'moved'
 
@@ -11,10 +11,9 @@ const STAGE_LABEL: Partial<Record<OrderStatus, string>> = {
 
 /**
  * Toast for a cook's order action, shared by the board and the order page.
- * TODO(data): call this after the RPC resolves, and toast.error on failure.
  */
 export function toastOrder(
-  order: Pick<Order, 'code' | 'customer'>,
+  order: Pick<Order, 'code' | 'customerName'>,
   event: OrderEvent,
   next?: OrderStatus,
 ) {
@@ -23,19 +22,19 @@ export function toastOrder(
     case 'accepted':
       toast.success(`${order.code} accepted`, {
         id,
-        description: `${order.customer} will be notified.`,
+        description: `${order.customerName} will be notified.`,
       })
       break
     case 'declined':
       toast(`${order.code} declined`, {
         id,
-        description: `${order.customer} will be notified.`,
+        description: `${order.customerName} will be notified.`,
       })
       break
     case 'cancelled':
       toast(`${order.code} cancelled`, {
         id,
-        description: `${order.customer} will be notified.`,
+        description: `${order.customerName} will be notified.`,
       })
       break
     case 'paid':

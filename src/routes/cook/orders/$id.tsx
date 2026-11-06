@@ -10,38 +10,49 @@ import {
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Button } from '#/components/ui/Button'
 import { Card } from '#/components/ui/Card'
-import { OrderStatusBadge, formatDate } from '#/components/domain'
+import { Badge } from '#/components/ui/Badge'
+import { STATUS_META, formatDate } from '#/components/domain'
 import {
   DetailList,
   OrderItemsCard,
   StatusTimeline,
   timingLabel,
 } from '#/components/OrderDetail'
-import { NEXT_STATUS } from '#/components/cook/OrderBoard'
 import { AcceptDialog, ReasonDialog } from '#/components/cook/OrderDialogs'
-import { kitchenOrders } from '#/lib/mock'
-import { toastOrder } from '#/lib/order-toast'
-import type { Order } from '#/lib/mock'
+import { useKitchenOrders } from '#/lib/kitchen-orders'
+import { nextKitchenStep, paymentLabel, statusLabel } from '#/lib/ordering'
+import { fetchMyOrder } from '#/lib/orders-server'
 
 export const Route = createFileRoute('/cook/orders/$id')({
-  loader: ({ params }) => {
-    const order = kitchenOrders.find((o) => o.id === params.id)
+  // RLS lets the kitchen owner read their kitchen's orders.
+  loader: async ({ params }) => {
+    const order = await fetchMyOrder({ data: params.id })
     if (!order) throw notFound()
     return order
   },
   component: CookOrderDetail,
 })
 
-// TODO(data): same RPCs as the board; read orders + order_items for this id.
+// Mirrors HomeCookVenture/src/app/cook/orders/[id].tsx: requested -> accept or
+// decline; accepted/preparing/ready -> advance, toggle paid, cancel (reason
+// required); completed and unpaid -> mark paid.
 function CookOrderDetail() {
-  // Local copy so the actions visibly work before the RPCs are wired.
-  const loaded: Order = Route.useLoaderData()
-  const [order, setOrder] = useState<Order>(loaded)
+  const loaded = Route.useLoaderData()
+  const { orders, actions } = useKitchenOrders({
+    initial: [loaded],
+    kitchenId: loaded.kitchenId,
+    newOrderAlerts: false,
+  })
+  const order = orders.find((o) => o.id === loaded.id) ?? loaded
   const [dialog, setDialog] = useState<'accept' | 'decline' | 'cancel' | null>(
     null,
   )
-  const next = NEXT_STATUS[order.status]
   const close = () => setDialog(null)
+  const next = nextKitchenStep(order)
+  const inProgress =
+    order.status === 'accepted' ||
+    order.status === 'preparing' ||
+    order.status === 'ready'
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -54,11 +65,14 @@ function CookOrderDetail() {
 
       <PageHeader
         title={
-          <span className="inline-flex items-center gap-3">
-            {order.code} <OrderStatusBadge status={order.status} />
+          <span className="inline-flex flex-wrap items-center gap-3">
+            {order.code}
+            <Badge tone={STATUS_META[order.status].tone}>
+              {statusLabel(order)}
+            </Badge>
           </span>
         }
-        description={`${order.customer}, placed ${formatDate(order.placedAt)}`}
+        description={`${order.customerName}, placed ${formatDate(order.createdAt)}`}
         actions={
           <div className="flex flex-wrap gap-2 print:hidden">
             <Button
@@ -86,13 +100,8 @@ function CookOrderDetail() {
               </>
             ) : null}
             {next ? (
-              <Button
-                onClick={() => {
-                  setOrder({ ...order, status: next })
-                  toastOrder(order, 'moved', next)
-                }}
-              >
-                Move to {next}
+              <Button onClick={() => void actions.advance(order, next.status)}>
+                {next.label}
               </Button>
             ) : null}
           </div>
@@ -100,8 +109,18 @@ function CookOrderDetail() {
       />
 
       <div className="mb-6 print:hidden">
-        <StatusTimeline status={order.status} />
+        <StatusTimeline status={order.status} fulfillment={order.fulfillment} />
       </div>
+
+      {order.status === 'cancelled' || order.status === 'declined' ? (
+        <p className="mb-6 rounded-tile bg-negative-soft px-4 py-3 text-sm text-fg">
+          {order.status === 'declined'
+            ? `You declined this order${order.kitchenNote ? `: "${order.kitchenNote}"` : '.'}`
+            : order.cancelledBy === 'customer'
+              ? `The customer cancelled this order${order.cancelReason ? `: "${order.cancelReason}"` : '.'}`
+              : `You cancelled this order${order.cancelReason ? `: "${order.cancelReason}"` : '.'}`}
+        </p>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
@@ -114,6 +133,14 @@ function CookOrderDetail() {
               <p className="mt-2 text-sm text-fg-muted">{order.note}</p>
             </Card>
           ) : null}
+          {order.kitchenNote && order.status !== 'declined' ? (
+            <Card className="p-5">
+              <h2 className="text-[15px] font-semibold text-fg">
+                Your note to the customer
+              </h2>
+              <p className="mt-2 text-sm text-fg-muted">{order.kitchenNote}</p>
+            </Card>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-4">
@@ -121,19 +148,31 @@ function CookOrderDetail() {
             <h2 className="text-[15px] font-semibold text-fg">Customer</h2>
             <DetailList
               rows={[
-                ['Name', order.customer],
+                ['Name', order.customerName],
                 [
                   'Phone',
-                  <a
-                    key="p"
-                    href={`tel:${order.phone}`}
-                    className="inline-flex items-center gap-1 text-brand"
-                  >
-                    <PhoneIcon size={13} /> {order.phone}
-                  </a>,
+                  order.customerPhone ? (
+                    <a
+                      key="p"
+                      href={`tel:${order.customerPhone}`}
+                      className="inline-flex items-center gap-1 text-brand"
+                    >
+                      <PhoneIcon size={13} /> {order.customerPhone}
+                    </a>
+                  ) : (
+                    // Redacted when the customer deletes their account.
+                    'Not available'
+                  ),
                 ],
-                ...(order.address
-                  ? ([['Address', order.address]] as Array<[string, string]>)
+                ...(order.fulfillment === 'delivery'
+                  ? ([
+                      [
+                        'Address',
+                        [order.deliveryAddress, order.deliveryCity]
+                          .filter(Boolean)
+                          .join(', ') || 'Not available',
+                      ],
+                    ] as Array<[string, string]>)
                   : []),
               ]}
             />
@@ -146,33 +185,27 @@ function CookOrderDetail() {
               rows={[
                 [
                   'Method',
-                  order.fulfilment === 'delivery' ? 'Delivery' : 'Pickup',
+                  order.fulfillment === 'delivery' ? 'Delivery' : 'Pickup',
                 ],
                 ['Timing', timingLabel(order)],
-                [
-                  'Payment',
-                  order.payment === 'cash' ? 'Cash' : 'Interac e-Transfer',
-                ],
-                ['Paid', order.paid ? 'Yes' : 'Not yet'],
+                ['Payment', paymentLabel(order.paymentMethod)],
+                ['Paid', order.paidAt ? 'Yes' : 'Not yet'],
               ]}
             />
-            {!order.paid && order.status !== 'requested' ? (
+            {inProgress || (order.status === 'completed' && !order.paidAt) ? (
               <Button
                 variant="secondary"
                 className="mt-3 w-full print:hidden"
-                onClick={() => {
-                  setOrder({ ...order, paid: true })
-                  toastOrder(order, 'paid')
-                }}
+                onClick={() => void actions.setPaid(order, !order.paidAt)}
               >
-                Mark as paid
+                {order.paidAt ? 'Mark as not paid' : 'Mark as paid'}
               </Button>
             ) : null}
+            <p className="mt-2 text-xs text-fg-muted">
+              Collect this from the customer, by cash or e-Transfer.
+            </p>
           </Card>
-          {order.status !== 'completed' &&
-          order.status !== 'declined' &&
-          order.status !== 'cancelled' &&
-          order.status !== 'requested' ? (
+          {inProgress ? (
             <Button
               variant="danger"
               className="print:hidden"
@@ -187,28 +220,21 @@ function CookOrderDetail() {
       <AcceptDialog
         order={dialog === 'accept' ? order : null}
         onClose={close}
-        onConfirm={(o, { readyBy, finalFee }) => {
-          setOrder({
-            ...o,
-            status: 'accepted',
-            readyBy: readyBy ?? o.scheduledFor,
-            deliveryFee: finalFee ?? o.deliveryFee,
-          })
-          toastOrder(o, 'accepted')
+        onConfirm={(o, result) => {
           close()
+          void actions.accept(o, result)
         }}
       />
       <ReasonDialog
         mode={dialog === 'cancel' ? 'cancel' : 'decline'}
         order={dialog === 'decline' || dialog === 'cancel' ? order : null}
         onClose={close}
-        onConfirm={(o) => {
-          setOrder({
-            ...o,
-            status: dialog === 'cancel' ? 'cancelled' : 'declined',
-          })
-          toastOrder(o, dialog === 'cancel' ? 'cancelled' : 'declined')
+        onConfirm={(o, reason) => {
+          const mode = dialog
           close()
+          void (mode === 'cancel'
+            ? actions.cancel(o, reason)
+            : actions.decline(o, reason))
         }}
       />
     </div>

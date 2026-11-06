@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Link, getRouteApi, useRouterState } from '@tanstack/react-router'
 import {
   ArrowSquareOutIcon,
   BellIcon,
@@ -17,7 +17,9 @@ import type { NavItem } from './cookNav'
 import ThemeToggle from '../ThemeToggle'
 import { IconButton } from '../ui/Button'
 import { cx } from '#/lib/cx'
-import { myKitchen } from '#/lib/mock'
+import { isOpenNow } from '#/lib/ordering-schedule'
+
+const cookRoute = getRouteApi('/cook')
 
 /** Chef console frame (design: sidebar + breadcrumb top bar + scrolling content). */
 export function CookShell({ children }: { children: ReactNode }) {
@@ -62,6 +64,20 @@ export function CookShell({ children }: { children: ReactNode }) {
 }
 
 function SidebarContent({ onClose }: { onClose?: () => void }) {
+  const { kitchen, requested } = cookRoute.useLoaderData()
+  const name = kitchen?.name ?? 'Your kitchen'
+  const initials =
+    name
+      .split(/\s+/)
+      .filter((w) => /^[a-z0-9]/i.test(w))
+      .slice(0, 2)
+      .map((w) => w.charAt(0).toUpperCase())
+      .join('') || 'K'
+  // The Orders badge shows requests waiting for a reply.
+  const withCounts = (item: NavItem): NavItem =>
+    item.to === '/cook/orders'
+      ? { ...item, count: requested || undefined, dot: requested > 0 }
+      : item
   return (
     <div className="flex w-full flex-col">
       <div className="flex h-16 items-center justify-between px-5">
@@ -96,7 +112,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
               </p>
             ) : null}
             {group.items.map((item) => (
-              <NavLink key={item.to} item={item} />
+              <NavLink key={item.to} item={withCounts(item)} />
             ))}
           </div>
         ))}
@@ -114,14 +130,14 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           className="flex items-center gap-3 rounded-tile border border-line bg-surface-raised p-2.5 transition-colors hover:bg-surface-hover"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-display text-sm font-semibold text-brand">
-            AO
+            {initials}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-fg">
-              {myKitchen.name}
+              {name}
             </span>
             <span className="block truncate text-xs text-fg-muted">
-              {myKitchen.chef}
+              {kitchen?.isPublished ? 'Published' : 'Not published yet'}
             </span>
           </span>
           <CaretRightIcon size={14} className="text-fg-subtle" />
@@ -219,16 +235,21 @@ function TopBar({
   )
 }
 
-/** Primary action: open or close the kitchen for new orders (writes kitchens flags later). */
+/**
+ * Whether the kitchen is inside its opening hours right now (isOpenNow, in the
+ * kitchen's timezone). Links to Hours; an explicit open/closed switch needs a
+ * backing column, which is still an open question.
+ */
 function KitchenOpenSwitch() {
-  const [open, setOpen] = useState(myKitchen.isOpen)
+  const { kitchen } = cookRoute.useLoaderData()
+  if (!kitchen) return null
+  const open = isOpenNow(kitchen)
   return (
-    <button
-      type="button"
-      aria-pressed={open}
-      onClick={() => setOpen((v) => !v)}
+    <Link
+      to="/cook/kitchen/hours"
+      title="Set from your opening hours"
       className={cx(
-        'inline-flex h-9 items-center gap-2 rounded-control px-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200 active:scale-[0.98]',
+        'inline-flex h-9 items-center gap-2 rounded-control px-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-200',
         open
           ? 'bg-brand text-on-brand hover:bg-brand-strong'
           : 'border border-line bg-surface-raised text-fg hover:bg-surface-hover',
@@ -241,7 +262,7 @@ function KitchenOpenSwitch() {
         )}
         aria-hidden
       />
-      {open ? 'Open for orders' : 'Closed'}
-    </button>
+      {open ? 'Open now' : 'Closed now'}
+    </Link>
   )
 }

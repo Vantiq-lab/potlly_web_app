@@ -14,10 +14,14 @@ import { Button } from '#/components/ui/Button'
 import { Modal } from '#/components/ui/Modal'
 import { TextArea } from '#/components/ui/Field'
 import { FormError } from '#/components/ui/FormError'
-import { STATUS_META, formatDate, formatTime } from '#/components/domain'
-import { DetailList, StatusTimeline } from '#/components/OrderDetail'
+import { STATUS_META, formatDate } from '#/components/domain'
+import {
+  DetailList,
+  OrderItemsCard,
+  StatusTimeline,
+  timingLabel,
+} from '#/components/OrderDetail'
 import { cx } from '#/lib/cx'
-import { formatFeeRange, formatPrice } from '#/lib/format'
 import {
   customerCanCancel,
   paymentLabel,
@@ -74,7 +78,7 @@ function OrderPage() {
         }
       />
       <div className="mb-6">
-        <StatusTimeline status={order.status} />
+        <StatusTimeline status={order.status} fulfillment={order.fulfillment} />
       </div>
 
       {order.status === 'requested' ? (
@@ -102,7 +106,7 @@ function OrderPage() {
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <ItemsCard order={order} quotedMax={max} />
+        <OrderItemsCard order={order} />
         <Card className="h-fit p-5">
           <h2 className="text-[15px] font-semibold text-fg">Details</h2>
           <DetailList
@@ -111,7 +115,7 @@ function OrderPage() {
                 'Method',
                 order.fulfillment === 'delivery' ? 'Delivery' : 'Pickup',
               ],
-              ['Timing', timing(order)],
+              ['Timing', timingLabel(order)],
               ...(order.fulfillment === 'delivery'
                 ? ([
                     [
@@ -156,13 +160,6 @@ function OrderPage() {
   )
 }
 
-function timing(order: Order): string {
-  if (order.scheduledFor)
-    return `Pre-order for ${formatDate(order.scheduledFor)}, ${formatTime(order.scheduledFor)}`
-  if (order.readyBy) return `Ready by ${formatTime(order.readyBy)}`
-  return 'As soon as possible'
-}
-
 function Notice({
   tone,
   children,
@@ -184,79 +181,6 @@ function Notice({
       <InfoIcon size={16} className="mt-0.5 shrink-0" />
       <span>{children}</span>
     </p>
-  )
-}
-
-function ItemsCard({
-  order,
-  quotedMax: max,
-}: {
-  order: Order
-  quotedMax: number | null
-}) {
-  return (
-    <Card className="p-5">
-      <h2 className="text-[15px] font-semibold text-fg">Items</h2>
-      <ul className="mt-3 divide-y divide-line">
-        {order.items.map((i) => (
-          <li key={i.id} className="flex items-baseline gap-3 py-2.5 text-sm">
-            <span className="w-6 text-fg-muted tabular-nums">
-              {i.quantity}×
-            </span>
-            <span className="flex-1 text-fg">{i.name}</span>
-            <span className="text-fg tabular-nums">
-              {formatPrice(i.lineTotal)}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <dl className="mt-3 flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
-        <Row label="Subtotal" value={formatPrice(order.subtotal)} />
-        {order.fulfillment === 'delivery' ? (
-          <Row
-            label={max !== null ? 'Delivery (cook confirms)' : 'Delivery'}
-            value={
-              max !== null
-                ? formatFeeRange(order.deliveryFee, max)
-                : order.deliveryFee === 0
-                  ? 'Free'
-                  : formatPrice(order.deliveryFee)
-            }
-          />
-        ) : null}
-        <Row
-          label="Total"
-          strong
-          value={
-            max !== null
-              ? `${formatPrice(order.total)} to ${formatPrice(order.subtotal + max)}`
-              : formatPrice(order.total)
-          }
-        />
-      </dl>
-    </Card>
-  )
-}
-
-function Row({
-  label,
-  value,
-  strong,
-}: {
-  label: string
-  value: string
-  strong?: boolean
-}) {
-  return (
-    <div
-      className={cx(
-        'flex justify-between',
-        strong ? 'pt-1 text-base font-semibold text-fg' : 'text-fg-muted',
-      )}
-    >
-      <dt>{label}</dt>
-      <dd className="tabular-nums">{value}</dd>
-    </div>
   )
 }
 

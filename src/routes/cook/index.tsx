@@ -14,32 +14,65 @@ import { ButtonLink } from '#/components/ui/Button'
 import { OrderStatusBadge, Stars, formatTime } from '#/components/domain'
 import { OrderBoardPreview } from '#/components/cook/OrderBoard'
 import { formatPrice } from '#/lib/format'
-import {
-  kitchenOrders,
-  myKitchen,
-  orderTotal,
-  pointsSummary,
-  reviews,
-} from '#/lib/mock'
+import { useKitchenOrders } from '#/lib/kitchen-orders'
+import { fetchKitchenOrders } from '#/lib/orders-server'
+import type { Order } from '#/lib/ordering'
+import { useSession } from '#/lib/useSession'
+// TODO(data, Phase 3 step 6): rating and reviews from kitchens / kitchen_reviews,
+// points from rpc get_my_points. Still sample data below.
+import { myKitchen, pointsSummary, reviews } from '#/lib/mock'
 
 export const Route = createFileRoute('/cook/')({
+  loader: () => fetchKitchenOrders(),
   component: CookHome,
 })
 
-// TODO(data): R orders (today), kitchens, kitchen_reviews, rpc get_my_points, rpc get_my_reach_dashboard.
+const isLive = (o: Order) => o.status !== 'declined' && o.status !== 'cancelled'
+const sameDay = (iso: string, day: Date) =>
+  new Date(iso).toDateString() === day.toDateString()
+
+function greeting(now: Date): string {
+  const h = now.getHours()
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
+
 function CookHome() {
-  const today = kitchenOrders.filter((o) => o.placedAt.startsWith('2026-11-06'))
-  const pending = today.filter((o) => o.status === 'requested')
-  const earned = today
-    .filter((o) => o.status !== 'declined' && o.status !== 'cancelled')
-    .reduce((sum, o) => sum + orderTotal(o), 0)
+  const data = Route.useLoaderData()
+  const session = useSession()
+  // Live, so the counts and board preview move as orders arrive.
+  const { orders } = useKitchenOrders({
+    initial: data.orders,
+    kitchenId: data.kitchen?.id ?? null,
+    newOrderAlerts: data.newOrderAlerts,
+  })
+  const now = new Date()
+  const today = orders.filter((o) => sameDay(o.createdAt, now))
+  const pending = orders.filter((o) => o.status === 'requested')
+  const earned = today.filter(isLive).reduce((sum, o) => sum + o.total, 0)
+  const perHour = Array.from(
+    { length: now.getHours() + 1 },
+    (_, h) =>
+      today.filter((o) => new Date(o.createdAt).getHours() === h).length,
+  )
+  const lastWeek = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(now)
+    day.setDate(now.getDate() - (6 - i))
+    return orders
+      .filter((o) => isLive(o) && sameDay(o.createdAt, day))
+      .reduce((sum, o) => sum + o.total, 0)
+  })
+  const firstName = session?.fullName.split(' ')[0] ?? ''
   const nextTier = pointsSummary.tiers.find((t) => !t.reached)
 
   return (
     <>
       <PageHeader
-        title={`Good afternoon, ${myKitchen.chef.split(' ')[0]}`}
-        description={`Friday, November 6. ${pending.length} new requests are waiting for you.`}
+        title={`${greeting(now)}${firstName ? `, ${firstName}` : ''}`}
+        description={`${now.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })}. ${
+          pending.length === 0
+            ? 'No requests waiting.'
+            : `${pending.length} new ${pending.length === 1 ? 'request is' : 'requests are'} waiting for you.`
+        }`}
         actions={
           <ButtonLink
             to="/cook/orders"
@@ -63,12 +96,11 @@ function CookHome() {
               for a reply
             </>
           }
-          delta={12.5}
           visual={
             <BarSpark
               label="Orders per hour today"
-              values={[1, 0, 2, 1, 3, 2, 4, 3, 2, 5, 4, 6, 3, 5, 7, 4]}
-              highlightFrom={11}
+              values={perHour}
+              highlightFrom={Math.max(0, perHour.length - 3)}
             />
           }
         />
@@ -78,13 +110,12 @@ function CookHome() {
           }
           label="Earned today"
           value={formatPrice(earned)}
-          caption="Cash and e-Transfer, before costs"
-          delta={8.2}
+          caption="Orders placed today, excluding declined and cancelled"
           visual={
             <BarSpark
-              label="Earnings by day this week"
-              values={[42, 55, 38, 61, 70, 66, 88, 52, 74, 69, 91, 83, 77, 95]}
-              highlightFrom={10}
+              label="Order value by day, last 7 days"
+              values={lastWeek}
+              highlightFrom={6}
             />
           }
         />
@@ -149,7 +180,7 @@ function CookHome() {
           </ButtonLink>
         }
       >
-        <OrderBoardPreview orders={kitchenOrders} />
+        <OrderBoardPreview orders={orders} />
       </Section>
 
       <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -167,7 +198,12 @@ function CookHome() {
             }
           />
           <ul className="mt-4 divide-y divide-line">
-            {kitchenOrders.slice(0, 6).map((o) => (
+            {orders.length === 0 ? (
+              <li className="py-6 text-center text-sm text-fg-muted">
+                No orders yet. They'll show up here as customers order.
+              </li>
+            ) : null}
+            {orders.slice(0, 6).map((o) => (
               <li key={o.id}>
                 <Link
                   to="/cook/orders/$id"
@@ -176,15 +212,15 @@ function CookHome() {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">
-                      {o.customer}
+                      {o.customerName}
                     </span>
                     <span className="block text-xs text-fg-muted">
-                      {o.code}, {formatTime(o.placedAt)},{' '}
-                      {o.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'}
+                      {o.code}, {formatTime(o.createdAt)},{' '}
+                      {o.fulfillment === 'delivery' ? 'Delivery' : 'Pickup'}
                     </span>
                   </span>
                   <span className="text-sm font-semibold text-fg tabular-nums">
-                    {formatPrice(orderTotal(o))}
+                    {formatPrice(o.total)}
                   </span>
                   <OrderStatusBadge status={o.status} />
                 </Link>
