@@ -19,6 +19,7 @@ export default [
     // don't rewrite their logic to satisfy the stricter web lint rules.
     files: [
       'src/lib/format.ts',
+      'src/lib/catalog.ts',
       'src/lib/catalog-constants.ts',
       'src/lib/operating-hours.ts',
       'src/lib/ordering-schedule.ts',

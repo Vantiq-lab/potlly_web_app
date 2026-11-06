@@ -24,6 +24,14 @@ export const fetchSession = createServerFn({ method: 'GET' }).handler(
       .eq('id', data.user.id)
       .maybeSingle<{ role: string }>()
 
+    if (!profile && import.meta.env.DEV) {
+      // "profiles: read own" always allows this, so a miss usually means the
+      // query ran without the user's JWT (cookies not reaching this client).
+      console.warn(
+        `[session] user ${data.user.id} has no readable profiles row; treating as customer`,
+      )
+    }
+
     return {
       userId: data.user.id,
       email: data.user.email ?? null,

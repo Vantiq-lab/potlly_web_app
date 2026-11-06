@@ -34,6 +34,7 @@ import { Route as CookKitchenRouteImport } from './routes/cook/kitchen'
 import { Route as CookLeaderboardRouteImport } from './routes/cook/leaderboard'
 import { Route as CookReviewsRouteImport } from './routes/cook/reviews'
 import { Route as CookSettingsRouteImport } from './routes/cook/settings'
+import { Route as AuthAuthCallbackRouteImport } from './routes/_auth/auth.callback'
 import { Route as StoreAccountIndexRouteImport } from './routes/_store/account/index'
 import { Route as StoreAccountDeleteRouteImport } from './routes/_store/account/delete'
 import { Route as StoreAccountNotificationsRouteImport } from './routes/_store/account/notifications'
@@ -189,6 +190,11 @@ const CookSettingsRoute = CookSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => CookRoute,
+} as any)
+const AuthAuthCallbackRoute = AuthAuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => AuthRoute,
 } as any)
 const StoreAccountIndexRoute = StoreAccountIndexRouteImport.update({
   id: '/account/',
@@ -378,6 +384,7 @@ export interface FileRoutesByFullPath {
   '/cook/reviews': typeof CookReviewsRoute
   '/cook/settings': typeof CookSettingsRouteWithChildren
   '/cook/': typeof CookIndexRoute
+  '/auth/callback': typeof AuthAuthCallbackRoute
   '/account/delete': typeof StoreAccountDeleteRoute
   '/account/notifications': typeof StoreAccountNotificationsRoute
   '/account/reviews': typeof StoreAccountReviewsRoute
@@ -432,6 +439,7 @@ export interface FileRoutesByTo {
   '/cook/leaderboard': typeof CookLeaderboardRoute
   '/cook/reviews': typeof CookReviewsRoute
   '/cook': typeof CookIndexRoute
+  '/auth/callback': typeof AuthAuthCallbackRoute
   '/account/delete': typeof StoreAccountDeleteRoute
   '/account/notifications': typeof StoreAccountNotificationsRoute
   '/account/reviews': typeof StoreAccountReviewsRoute
@@ -491,6 +499,7 @@ export interface FileRoutesById {
   '/cook/settings': typeof CookSettingsRouteWithChildren
   '/_store/': typeof StoreIndexRoute
   '/cook/': typeof CookIndexRoute
+  '/_auth/auth/callback': typeof AuthAuthCallbackRoute
   '/_store/account/delete': typeof StoreAccountDeleteRoute
   '/_store/account/notifications': typeof StoreAccountNotificationsRoute
   '/_store/account/reviews': typeof StoreAccountReviewsRoute
@@ -550,6 +559,7 @@ export interface FileRouteTypes {
     | '/cook/reviews'
     | '/cook/settings'
     | '/cook/'
+    | '/auth/callback'
     | '/account/delete'
     | '/account/notifications'
     | '/account/reviews'
@@ -604,6 +614,7 @@ export interface FileRouteTypes {
     | '/cook/leaderboard'
     | '/cook/reviews'
     | '/cook'
+    | '/auth/callback'
     | '/account/delete'
     | '/account/notifications'
     | '/account/reviews'
@@ -662,6 +673,7 @@ export interface FileRouteTypes {
     | '/cook/settings'
     | '/_store/'
     | '/cook/'
+    | '/_auth/auth/callback'
     | '/_store/account/delete'
     | '/_store/account/notifications'
     | '/_store/account/reviews'
@@ -878,6 +890,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/cook/settings'
       preLoaderRoute: typeof CookSettingsRouteImport
       parentRoute: typeof CookRoute
+    }
+    '/_auth/auth/callback': {
+      id: '/_auth/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthAuthCallbackRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_store/account/': {
       id: '/_store/account/'
@@ -1111,6 +1130,7 @@ interface AuthRouteChildren {
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthSignInRoute: typeof AuthSignInRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
+  AuthAuthCallbackRoute: typeof AuthAuthCallbackRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
@@ -1118,6 +1138,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthSignInRoute: AuthSignInRoute,
   AuthSignUpRoute: AuthSignUpRoute,
+  AuthAuthCallbackRoute: AuthAuthCallbackRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

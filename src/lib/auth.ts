@@ -25,6 +25,8 @@ export async function signUp(params: {
     email: params.email.trim(),
     password: params.password,
     options: {
+      // Confirmation links land on /auth/callback (origin must be on Supabase's Redirect URLs list).
+      emailRedirectTo: `${window.location.origin}/auth/callback`,
       // Signup triggers read these: profile row, chef stub kitchen, referral row.
       data: {
         full_name: params.fullName.trim(),
