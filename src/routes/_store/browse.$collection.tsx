@@ -1,10 +1,9 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { DishCard } from '#/components/store/DishCard'
-import { DEFAULT_AREA } from '#/lib/catalog-constants'
 import { getCollection, getKitchen } from '#/lib/catalog'
 import type { CollectionSlug } from '#/lib/catalog'
-import { useCatalog } from '#/lib/useCatalog'
+import { useArea, useCatalog } from '#/lib/useCatalog'
 
 // Mobile's collections: near-you, popular, top-rated (see getCollection in lib/catalog.ts).
 const SLUGS: CollectionSlug[] = ['near-you', 'popular', 'top-rated']
@@ -21,8 +20,7 @@ export const Route = createFileRoute('/_store/browse/$collection')({
 function Collection() {
   const { slug } = Route.useLoaderData()
   const { kitchens, dishes } = useCatalog()
-  // TODO(area): the customer's chosen city instead of DEFAULT_AREA.
-  const c = getCollection(dishes, kitchens, slug, DEFAULT_AREA.name)
+  const c = getCollection(dishes, kitchens, slug, useArea().name)
   if (!c) return null
   return (
     <>

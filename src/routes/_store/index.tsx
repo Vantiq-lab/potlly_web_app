@@ -5,21 +5,20 @@ import { Section } from '#/components/ui/Card'
 import { KitchenCard } from '#/components/store/KitchenCard'
 import { DishCard } from '#/components/store/DishCard'
 import { CATEGORY_ICONS, FoodThumb, Rating, toneFor } from '#/components/domain'
-import { CATEGORIES, DEFAULT_AREA, areaLabel } from '#/lib/catalog-constants'
+import { CATEGORIES, areaLabel } from '#/lib/catalog-constants'
 import { getHomeSections, getKitchen, pickFeaturedKitchen } from '#/lib/catalog'
 import { fetchFeaturedOverride } from '#/lib/catalog-server'
-import { useCatalog } from '#/lib/useCatalog'
+import { useArea, useCatalog } from '#/lib/useCatalog'
 
 export const Route = createFileRoute('/_store/')({
   loader: () => fetchFeaturedOverride(),
   component: Home,
 })
 
-// TODO(area): the customer's chosen city (stored locally, like mobile) instead of DEFAULT_AREA.
-const AREA_NAME = DEFAULT_AREA.name
-
 function Home() {
   const { kitchens, dishes } = useCatalog()
+  const area = useArea()
+  const AREA_NAME = area.name
   const { weekKey, override } = Route.useLoaderData()
   const featured = pickFeaturedKitchen(
     kitchens,
@@ -112,7 +111,7 @@ function Home() {
 
       {nearby.length ? (
         <Section
-          title={`Kitchens near ${areaLabel(DEFAULT_AREA)}`}
+          title={`Kitchens near ${areaLabel(area)}`}
           description="Home cooks in your city first."
           actions={
             <Link to="/search" className="text-sm font-medium text-brand">

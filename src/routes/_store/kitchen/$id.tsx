@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
 import {
   ClockIcon,
@@ -6,10 +7,12 @@ import {
   StorefrontIcon,
 } from '@phosphor-icons/react'
 import { Badge } from '#/components/ui/Badge'
+import { SaveButton } from '#/components/store/SaveButton'
 import { LinkTabs } from '#/components/ui/Tabs'
 import { FoodThumb, Rating, toneFor } from '#/components/domain'
 import { fetchKitchen, fetchKitchenReviews } from '#/lib/catalog-server'
 import { timingSummary } from '#/lib/catalog'
+import { recordKitchenReachView } from '#/lib/reach-analytics'
 import { formatFeeRange } from '#/lib/format'
 import { summarizeOperatingHours } from '#/lib/operating-hours'
 import { isOpenNow } from '#/lib/ordering-schedule'
@@ -58,6 +61,8 @@ export const Route = createFileRoute('/_store/kitchen/$id')({
 
 function KitchenLayout() {
   const { kitchen: k, reviews } = Route.useLoaderData()
+  // One profile view per browser, kitchen and UTC day (lib/reach-analytics.ts).
+  useEffect(() => recordKitchenReachView(k.id), [k.id])
   const open = isOpenNow(k)
   return (
     <>
@@ -78,9 +83,17 @@ function KitchenLayout() {
             {k.acceptsPreorders ? <Badge tone="info">Pre-orders</Badge> : null}
             {k.acceptsEtransfer ? <Badge>e-Transfer</Badge> : null}
           </div>
-          <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
-            {k.name}
-          </h1>
+          <div className="mt-3 flex items-start justify-between gap-3">
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
+              {k.name}
+            </h1>
+            <SaveButton
+              kind="kitchen"
+              id={k.id}
+              name={k.name}
+              className="mt-1 border border-line"
+            />
+          </div>
           {k.tagline ? (
             <p className="mt-3 max-w-prose text-fg">{k.tagline}</p>
           ) : null}

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ClockIcon, PlusIcon } from '@phosphor-icons/react'
 import { CATEGORY_ICONS, FoodThumb, Rating, toneFor } from '../domain'
+import { SaveButton } from './SaveButton'
 import { useCart } from '#/lib/cart'
 import { formatPrice } from '#/lib/format'
 import type { Dish, Kitchen } from '#/lib/catalog'
@@ -26,15 +27,23 @@ export function DishCard({
   } as const
   return (
     <div className="flex flex-col gap-2 rounded-card border border-line bg-surface-raised p-2 sm:gap-3 sm:p-3 transition-colors hover:border-line-strong">
-      <Link {...linkProps} className="block overflow-hidden rounded-tile">
-        <FoodThumb
-          label={dish.name}
-          src={dish.imageUrl}
-          tone={toneFor(dish.kitchenId)}
-          icon={CATEGORY_ICONS[dish.categorySlug]}
-          className="aspect-[4/3] w-full"
+      <div className="relative">
+        <Link {...linkProps} className="block overflow-hidden rounded-tile">
+          <FoodThumb
+            label={dish.name}
+            src={dish.imageUrl}
+            tone={toneFor(dish.kitchenId)}
+            icon={CATEGORY_ICONS[dish.categorySlug]}
+            className="aspect-[4/3] w-full"
+          />
+        </Link>
+        <SaveButton
+          kind="dish"
+          id={dish.id}
+          name={dish.name}
+          className="absolute top-1.5 right-1.5 bg-black/45 !text-white backdrop-blur-sm"
         />
-      </Link>
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <Link
           {...linkProps}

@@ -1,27 +1,69 @@
-import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { useMemo, useState } from 'react'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { parsePhoneNumberFromString } from 'libphonenumber-js'
+import { toast } from 'sonner'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
-import { Button, ButtonLink  } from '#/components/ui/Button'
+import { Button, ButtonLink } from '#/components/ui/Button'
 import {
   ChoiceGroup,
   SelectField,
   TextArea,
   TextField,
 } from '#/components/ui/Field'
+import { FormError } from '#/components/ui/FormError'
 import { CartSummary } from '#/components/store/CartSummary'
 import { useCart } from '#/lib/cart'
-import { formatFeeRange } from '#/lib/format'
 import { getKitchen } from '#/lib/catalog'
 import type { Kitchen } from '#/lib/catalog'
-import { useCatalog } from '#/lib/useCatalog'
+import { formatFeeRange } from '#/lib/format'
+import { PAYMENT_METHODS } from '#/lib/ordering'
+import type { Fulfillment, OrderTiming, PaymentMethod } from '#/lib/ordering'
+import { placeOrder } from '#/lib/orders-client'
+import {
+  canOrderNow,
+  formatSlotTime,
+  preorderDays,
+} from '#/lib/ordering-schedule'
+import type { PreorderDay } from '#/lib/ordering-schedule'
 import { requireSession } from '#/lib/session'
+import { useArea, useCatalog } from '#/lib/useCatalog'
+import { useSession } from '#/lib/useSession'
 
 export const Route = createFileRoute('/_store/checkout')({
   beforeLoad: ({ context, location }) =>
     requireSession(context.session, location.href),
   component: Checkout,
 })
+
+const PHONE_COUNTRY = 'CA'
+const DETAILS_KEY = 'potlly.checkoutDetails'
+
+/** Remembered between orders, like mobile's cart-store `details`. */
+interface CheckoutDetails {
+  fulfillment: Fulfillment
+  deliveryAddress: string
+  customerName: string
+  customerPhone: string
+  paymentMethod: PaymentMethod
+}
+
+function readDetails(): Partial<CheckoutDetails> {
+  try {
+    const raw = window.localStorage.getItem(DETAILS_KEY)
+    return raw ? (JSON.parse(raw) as Partial<CheckoutDetails>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveDetails(details: CheckoutDetails) {
+  try {
+    window.localStorage.setItem(DETAILS_KEY, JSON.stringify(details))
+  } catch {
+    // Not critical: the form just starts blank next time.
+  }
+}
 
 function Checkout() {
   const cart = useCart()
@@ -47,18 +89,146 @@ function Checkout() {
       </div>
     )
   }
-  return <CheckoutForm kitchen={kitchen} />
+  return <CheckoutForm key={kitchen.id} kitchen={kitchen} />
 }
 
-// TODO(data): rpc place_order (Phase 2; server re-prices, never send totals).
-// Slots: preorderDays / canOrderNow from lib/ordering-schedule.ts in the kitchen's timezone.
+// Mirrors HomeCookVenture/src/app/(customer)/checkout.tsx. The server
+// (place_order) re-prices from dishes and is the authority on timing; client
+// totals are display only.
 function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
   const cart = useCart()
-  const [method, setMethod] = useState<'delivery' | 'pickup'>(
-    kitchen.offersDelivery ? 'delivery' : 'pickup',
+  const session = useSession()
+  const navigate = useNavigate()
+  const { dishes } = useCatalog()
+  const [saved] = useState(readDetails)
+
+  const [fulfillment, setFulfillment] = useState<Fulfillment>(() =>
+    !kitchen.offersDelivery
+      ? 'pickup'
+      : !kitchen.offersPickup
+        ? 'delivery'
+        : (saved.fulfillment ?? 'delivery'),
   )
-  const [when, setWhen] = useState<'now' | 'later'>('now')
-  const [payment, setPayment] = useState<'cash' | 'etransfer'>('cash')
+  const [address, setAddress] = useState(saved.deliveryAddress ?? '')
+  const [name, setName] = useState(
+    saved.customerName || session?.fullName || '',
+  )
+  const [phone, setPhone] = useState(saved.customerPhone ?? '')
+  const [payment, setPayment] = useState<PaymentMethod>(
+    kitchen.acceptsEtransfer ? (saved.paymentMethod ?? 'cash') : 'cash',
+  )
+  const [note, setNote] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [showErrors, setShowErrors] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Computed once per visit; a slot that passes meanwhile is caught by the server.
+  const [now] = useState(() => new Date())
+  const orderNow = canOrderNow(kitchen, now)
+  const days = useMemo(() => preorderDays(kitchen, now), [kitchen, now])
+  const [timing, setTiming] = useState<OrderTiming>(
+    orderNow ? 'asap' : 'scheduled',
+  )
+  const [dayKey, setDayKey] = useState<string | null>(days[0]?.key ?? null)
+  const [slotIso, setSlotIso] = useState<string | null>(null)
+  // Empty when no pre-order slots are open.
+  const day: PreorderDay | undefined =
+    days.find((d) => d.key === dayKey) ?? days.at(0)
+
+  // Prefer the customer's chosen city when this kitchen delivers there (mobile does the same).
+  const area = useArea()
+  const cities = kitchen.deliveryAreas
+  const [city, setCity] = useState<string>(
+    () =>
+      cities.find((c) => c.toLowerCase() === area.name.toLowerCase()) ??
+      cities.at(0) ??
+      area.name,
+  )
+
+  const soldOut = cart.lines.filter(
+    (l) => !dishes.find((d) => d.id === l.dishId)?.available,
+  )
+  const parsedPhone = parsePhoneNumberFromString(phone, PHONE_COUNTRY)
+  const phoneOk = !!parsedPhone?.isValid()
+
+  const problems = {
+    soldOut: soldOut.length > 0,
+    timing: timing === 'asap' ? !orderNow : !slotIso,
+    address: fulfillment === 'delivery' && (!address.trim() || !city.trim()),
+    name: !name.trim(),
+    phone: !phoneOk,
+  }
+  const canSend = !Object.values(problems).some(Boolean)
+
+  async function onSend(e: React.FormEvent) {
+    e.preventDefault()
+    if (!canSend) {
+      setShowErrors(true)
+      setError(
+        problems.soldOut
+          ? 'Remove sold-out dishes first.'
+          : problems.timing
+            ? 'Choose when you want it.'
+            : 'Fill in the highlighted details.',
+      )
+      return
+    }
+    if (submitting || !parsedPhone) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      const placed = await placeOrder({
+        kitchenId: kitchen.id,
+        items: cart.lines.map((l) => ({
+          dishId: l.dishId,
+          quantity: l.quantity,
+        })),
+        fulfillment,
+        timing,
+        scheduledFor:
+          timing === 'scheduled' && slotIso ? new Date(slotIso) : undefined,
+        deliveryAddress: address.trim(),
+        deliveryCity: city.trim(),
+        customerName: name.trim(),
+        customerPhone: parsedPhone.number,
+        note: note.trim() || undefined,
+        paymentMethod: payment,
+      })
+      saveDetails({
+        fulfillment,
+        deliveryAddress: address.trim(),
+        customerName: name.trim(),
+        customerPhone: phone.trim(),
+        paymentMethod: payment,
+      })
+      cart.clear()
+      toast.success(`Order ${placed.code} sent`, {
+        description: "We'll let you know when the kitchen replies.",
+      })
+      await navigate({
+        to: '/orders/$id',
+        params: { id: placed.id },
+        replace: true,
+      })
+    } catch (err) {
+      // Server messages from place_order are written for customers.
+      setError(
+        err instanceof Error ? err.message : 'Could not send your order.',
+      )
+      setSubmitting(false)
+    }
+  }
+
+  const sendButton = (className: string) => (
+    <Button
+      type="submit"
+      form="checkout"
+      disabled={submitting}
+      className={`h-12 rounded-full text-base ${className}`}
+    >
+      {submitting ? 'Sending...' : 'Send order request'}
+    </Button>
+  )
 
   return (
     <>
@@ -68,86 +238,184 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <form
+          id="checkout"
           className="flex flex-col gap-4"
-          onSubmit={(e) => e.preventDefault()}
+          onSubmit={onSend}
+          noValidate
         >
+          <FormError message={error} />
+          {soldOut.length ? (
+            <FormError
+              message={`Sold out now: ${soldOut.map((l) => l.name).join(', ')}. Remove ${soldOut.length === 1 ? 'it' : 'them'} to continue.`}
+            />
+          ) : null}
+
           <Card className="flex flex-col gap-5 p-5">
             <ChoiceGroup
               label="How do you want it?"
-              value={method}
-              onChange={setMethod}
+              value={fulfillment}
+              onChange={setFulfillment}
               options={[
-                ...(kitchen.offersDelivery
-                  ? [
-                      {
-                        value: 'delivery' as const,
-                        label: 'Delivery',
-                        description: formatFeeRange(
-                          kitchen.deliveryFee,
-                          kitchen.deliveryFeeMax,
-                        ),
-                      },
-                    ]
-                  : []),
-                ...(kitchen.offersPickup
-                  ? [
-                      {
-                        value: 'pickup' as const,
-                        label: 'Pickup',
-                        description: 'Address shared once accepted',
-                      },
-                    ]
-                  : []),
+                {
+                  value: 'delivery',
+                  label: 'Delivery',
+                  disabled: !kitchen.offersDelivery,
+                  description: kitchen.offersDelivery
+                    ? `${formatFeeRange(kitchen.deliveryFee, kitchen.deliveryFeeMax)}${kitchen.deliveryEta ? `, ${kitchen.deliveryEta}` : ''}`
+                    : "This kitchen doesn't deliver",
+                },
+                {
+                  value: 'pickup',
+                  label: 'Pickup',
+                  disabled: !kitchen.offersPickup,
+                  description: kitchen.offersPickup
+                    ? `${kitchen.pickupArea || kitchen.area}. Address shared once accepted`
+                    : "This kitchen doesn't offer pickup",
+                },
               ]}
             />
             <ChoiceGroup
               label="When?"
-              value={when}
-              onChange={setWhen}
+              value={timing}
+              onChange={setTiming}
               options={[
                 {
-                  value: 'now',
+                  value: 'asap',
                   label: 'As soon as possible',
-                  description: 'The kitchen confirms a ready time',
+                  disabled: !orderNow,
+                  description: !kitchen.acceptsAsap
+                    ? 'This kitchen only takes pre-orders'
+                    : orderNow
+                      ? 'The kitchen confirms a ready time'
+                      : 'Closed right now',
                 },
-                ...(kitchen.acceptsPreorders
-                  ? [
-                      {
-                        value: 'later' as const,
-                        label: 'Schedule for later',
-                        description: 'Pick a slot',
-                      },
-                    ]
-                  : []),
+                {
+                  value: 'scheduled',
+                  label: 'Pre-order',
+                  disabled: days.length === 0,
+                  description: kitchen.acceptsPreorders
+                    ? days.length
+                      ? 'Pick a day and time'
+                      : 'No pre-order times open right now'
+                    : "This kitchen doesn't take pre-orders",
+                },
               ]}
             />
-            {when === 'later' ? (
-              <SelectField label="Time slot">
-                <option>Saturday, Nov 7, 12:00 to 12:30</option>
-                <option>Saturday, Nov 7, 12:30 to 13:00</option>
-                <option>Sunday, Nov 8, 13:00 to 13:30</option>
-              </SelectField>
+            {timing === 'scheduled' && day ? (
+              <div className="flex flex-col gap-3">
+                <SelectField
+                  label="Day"
+                  value={day.key}
+                  onChange={(e) => {
+                    setDayKey(e.target.value)
+                    setSlotIso(null)
+                  }}
+                >
+                  {days.map((d) => (
+                    <option key={d.key} value={d.key}>
+                      {d.label}
+                    </option>
+                  ))}
+                </SelectField>
+                <fieldset>
+                  <legend className="mb-1.5 text-[13px] font-medium text-fg">
+                    Time (
+                    {kitchen.timezone.replace('America/', '').replace('_', ' ')}{' '}
+                    time)
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {day.slots.map((slot) => {
+                      const iso = slot.toISOString()
+                      return (
+                        <button
+                          key={iso}
+                          type="button"
+                          aria-pressed={slotIso === iso}
+                          onClick={() => setSlotIso(iso)}
+                          className={`rounded-full border px-3 py-1.5 text-sm tabular-nums transition-colors ${slotIso === iso ? 'border-brand bg-brand-soft text-fg' : 'border-line text-fg-muted hover:border-line-strong hover:text-fg'}`}
+                        >
+                          {formatSlotTime(slot, kitchen.timezone)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {showErrors && problems.timing ? (
+                    <p className="mt-1.5 text-xs text-negative">
+                      Choose a time.
+                    </p>
+                  ) : null}
+                </fieldset>
+              </div>
             ) : null}
           </Card>
 
           <Card className="flex flex-col gap-4 p-5">
-            {method === 'delivery' ? (
-              <TextArea
-                label="Delivery address"
-                rows={2}
-                placeholder="Street, unit, buzzer code"
-              />
+            {fulfillment === 'delivery' ? (
+              <>
+                <TextArea
+                  label="Delivery address"
+                  rows={2}
+                  placeholder="Street, unit, buzzer code"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  error={
+                    showErrors && !address.trim()
+                      ? 'Add your delivery address'
+                      : undefined
+                  }
+                />
+                {cities.length ? (
+                  <SelectField
+                    label="City"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    hint="Cities this kitchen delivers to."
+                  >
+                    {cities.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </SelectField>
+                ) : (
+                  <TextField
+                    label="City"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    error={
+                      showErrors && !city.trim() ? 'Add your city' : undefined
+                    }
+                  />
+                )}
+              </>
             ) : null}
+            <TextField
+              label="Your name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              error={showErrors && !name.trim() ? 'Add your name' : undefined}
+            />
             <TextField
               label="Phone"
               type="tel"
+              autoComplete="tel"
               placeholder="(647) 555-0142"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              error={
+                showErrors && !phoneOk
+                  ? 'Enter a valid Canadian phone number'
+                  : undefined
+              }
               hint="The kitchen uses this to reach you about your order."
             />
             <TextArea
               label="Note for the kitchen (optional)"
               rows={2}
               placeholder="Allergies, spice level, drop-off instructions"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
             />
           </Card>
 
@@ -156,43 +424,24 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
               label="How will you pay?"
               value={payment}
               onChange={setPayment}
-              options={[
-                {
-                  value: 'cash',
-                  label: 'Cash',
-                  description:
-                    method === 'delivery' ? 'Pay on delivery' : 'Pay at pickup',
-                },
-                ...(kitchen.acceptsEtransfer
-                  ? [
-                      {
-                        value: 'etransfer' as const,
-                        label: 'Interac e-Transfer',
-                        description: 'Email shared once accepted',
-                      },
-                    ]
-                  : []),
-              ]}
+              options={PAYMENT_METHODS.map((m) => ({
+                value: m.value,
+                label: m.label,
+                description:
+                  m.value === 'etransfer' && !kitchen.acceptsEtransfer
+                    ? "This kitchen doesn't take e-Transfer"
+                    : m.hint,
+                disabled: m.value === 'etransfer' && !kitchen.acceptsEtransfer,
+              }))}
             />
           </Card>
 
-          <Button
-            type="submit"
-            disabled={!cart.lines.length}
-            className="h-12 rounded-full text-base lg:hidden"
-          >
-            Send order request
-          </Button>
+          {sendButton('lg:hidden')}
         </form>
 
         <aside className="flex flex-col gap-3 lg:sticky lg:top-24 lg:h-fit">
           <CartSummary showCheckout={false} />
-          <Button
-            disabled={!cart.lines.length}
-            className="hidden h-12 rounded-full text-base lg:inline-flex"
-          >
-            Send order request
-          </Button>
+          {sendButton('hidden lg:inline-flex')}
           <p className="text-xs text-fg-muted">
             The kitchen accepts or declines your request. You'll see updates on
             your order page.

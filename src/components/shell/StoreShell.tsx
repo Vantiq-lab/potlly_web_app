@@ -1,26 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   BellIcon,
-  CaretDownIcon,
   CookingPotIcon,
   HandbagIcon,
   MagnifyingGlassIcon,
-  MapPinIcon,
   UserCircleIcon,
 } from '@phosphor-icons/react'
 import { Logo } from './Logo'
 import { CartSwitchDialog } from '../store/CartSwitchDialog'
+import { AreaPicker } from '../store/AreaPicker'
 import ThemeToggle from '../ThemeToggle'
 import { useCart } from '#/lib/cart'
+import { flushReachEvents } from '#/lib/reach-analytics'
 import { useSession } from '#/lib/useSession'
-import { DEFAULT_AREA, areaLabel } from '#/lib/catalog-constants'
 
 /**
  * Customer storefront frame. Browsing works signed out; account pages gate themselves.
  */
 export function StoreShell({ children }: { children: ReactNode }) {
+  // Retry reach counters queued on an earlier visit (fire-and-forget, like mobile's launch flush).
+  useEffect(() => void flushReachEvents(), [])
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <StoreHeader />
@@ -46,14 +47,7 @@ function StoreHeader() {
           <Logo />
         </Link>
 
-        <Link
-          to="/account"
-          className="hidden h-9 items-center gap-1.5 rounded-control px-2.5 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg md:inline-flex"
-        >
-          <MapPinIcon size={16} />
-          {areaLabel(DEFAULT_AREA)}
-          <CaretDownIcon size={12} />
-        </Link>
+        <AreaPicker className="hidden md:inline-flex" />
 
         <form
           role="search"

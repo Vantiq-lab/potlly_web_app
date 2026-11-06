@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Link,
   createFileRoute,
@@ -8,11 +8,13 @@ import {
 import { MinusIcon, PlusIcon } from '@phosphor-icons/react'
 import { Button } from '#/components/ui/Button'
 import { Badge } from '#/components/ui/Badge'
+import { SaveButton } from '#/components/store/SaveButton'
 import { CATEGORY_ICONS, FoodThumb, toneFor } from '#/components/domain'
 import { useCart } from '#/lib/cart'
 import { getCategory } from '#/lib/catalog-constants'
 import type { KitchenPage } from '#/lib/catalog-server'
 import { formatPrice } from '#/lib/format'
+import { recordDishReachView } from '#/lib/reach-analytics'
 
 const kitchenRoute = getRouteApi('/_store/kitchen/$id')
 
@@ -52,6 +54,10 @@ function DishPage() {
   const dish = dishes.find((d) => d.id === dishId)
   const { add, kitchenId } = useCart()
   const [qty, setQty] = useState(1)
+  // One dish view per browser, dish and UTC day (lib/reach-analytics.ts).
+  useEffect(() => {
+    if (dish) recordDishReachView(dish.id)
+  }, [dish])
   if (!dish) throw notFound()
   const replacing = kitchenId !== null && kitchenId !== dish.kitchenId
 
@@ -68,9 +74,17 @@ function DishPage() {
         <Badge className="self-start">
           {getCategory(dish.categorySlug)?.label ?? 'Dish'}
         </Badge>
-        <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-fg">
-          {dish.name}
-        </h2>
+        <div className="mt-3 flex items-start justify-between gap-3">
+          <h2 className="font-display text-3xl font-semibold tracking-tight text-fg">
+            {dish.name}
+          </h2>
+          <SaveButton
+            kind="dish"
+            id={dish.id}
+            name={dish.name}
+            className="mt-1 border border-line"
+          />
+        </div>
         {dish.description ? (
           <p className="mt-4 max-w-prose text-fg">{dish.description}</p>
         ) : null}

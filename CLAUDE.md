@@ -48,7 +48,15 @@ TanStack Start (React 19, SSR) app scaffolded with `create-tsrouter-app` (see `.
   - The `/_store` layout loads the whole published catalog, cached for 60s. Read it with `useCatalog()`.
   - `/kitchen/$id` loads the kitchen, its dishes and its reviews. Child routes use `getRouteApi('/_store/kitchen/$id')`. The dish page reads the parent's data in `head()` through `matches`, for its OG tags.
   - The cart stores `kitchenName`, and `add(dish, kitchen, qty)` needs the kitchen.
-  - Orders and the chef console still use `src/lib/mock.ts` (Phases 2–3).
+- **Customer ordering (Phase 2, live):**
+  - Copied from mobile: `ordering.ts` (types, `ORDER_COLUMNS`, `rowToOrder`, `orderRequestToPayload`, status helpers), `realtime.ts` (`joinChannel`; never call `supabase.channel()` directly) and `reach-analytics.ts`.
+  - Copied files that import mobile's module-level `supabase` or AsyncStorage use the stand-ins in `src/lib/web/`: a lazy browser-client proxy and AsyncStorage backed by `localStorage`. `__DEV__` is defined in `vite.config.ts`.
+  - Reads go through server functions (`src/lib/orders-server.ts`). Writes are browser RPCs (`src/lib/orders-client.ts`: `place_order`, `cancel_order`). Show RPC error messages as written.
+  - `useLiveCustomerOrders` subscribes with a `customer_id` filter and re-runs loaders on any change, rather than trusting the payload.
+  - The city is the `potlly_area` cookie (`src/lib/area.ts`), read in the `/_store` loader so "near you" renders on the server. Read it with `useArea()`.
+  - Reviews: `src/lib/reviews-client.ts` (upsert on `kitchen_id,author_id`, plus delete).
+  - Saved: `src/lib/favorites.ts` (`localStorage` `potlly.favorites`; there's no table).
+  - The chef console still uses `src/lib/mock.ts` (Phase 3).
 - Route files should export only `Route`. Put shared constants in `src/lib/`. Loader data must be serializable for SSR, so no functions.
 - Helpers copied from mobile, to keep in sync: `src/lib/format.ts`, `catalog-constants.ts`, `operating-hours.ts` and `ordering-schedule.ts` are unchanged; `kitchen-location.ts` drops only the GPS helper. ESLint's `no-unnecessary-condition` rule is off for these files so they stay identical to mobile.
 - **US kitchens:** a kitchen's location can be in Canada or the US (`kitchen-location.ts`). `kitchens.area` is stored as "City, REGION, Country", and `kitchens.timezone` is set from the region with `timezoneForArea` (`REGION_TIMEZONES`). Money (CAD), `AREAS`, phone parsing (CA) and the Interac copy stay Canadian until the US market is decided, so don't add currency handling.

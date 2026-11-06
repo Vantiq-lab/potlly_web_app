@@ -2,24 +2,28 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
-import { FoodThumb, OrderStatusBadge, formatDate } from '#/components/domain'
+import { Badge } from '#/components/ui/Badge'
+import { STATUS_META, formatDate } from '#/components/domain'
 import { formatPrice } from '#/lib/format'
-import { kitchenById, myOrders, orderTotal } from '#/lib/mock'
-import type { Order } from '#/lib/mock'
+import { isOpenOrder, itemCount, statusLabel } from '#/lib/ordering'
+import type { Order } from '#/lib/ordering'
+import { fetchMyOrders } from '#/lib/orders-server'
+import { useLiveCustomerOrders } from '#/lib/orders-client'
 import { requireSession } from '#/lib/session'
+import { useSession } from '#/lib/useSession'
 
 export const Route = createFileRoute('/_store/orders/')({
   beforeLoad: ({ context, location }) =>
     requireSession(context.session, location.href),
+  loader: () => fetchMyOrders(),
   component: MyOrders,
 })
 
-const ACTIVE = new Set(['requested', 'accepted', 'preparing', 'ready'])
-
-// TODO(auth+data): R orders + order_items for auth.uid(), live via joinChannel.
 function MyOrders() {
-  const active = myOrders.filter((o) => ACTIVE.has(o.status))
-  const past = myOrders.filter((o) => !ACTIVE.has(o.status))
+  const orders = Route.useLoaderData()
+  useLiveCustomerOrders(useSession()?.userId)
+  const active = orders.filter(isOpenOrder)
+  const past = orders.filter((o) => !isOpenOrder(o))
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Your orders" />
@@ -52,7 +56,7 @@ function OrderGroup({
       {orders.length ? (
         <Card className="divide-y divide-line">
           {orders.map((o) => {
-            const k = kitchenById(o.kitchenId)
+            const n = itemCount(o)
             return (
               <Link
                 key={o.id}
@@ -60,22 +64,18 @@ function OrderGroup({
                 params={{ id: o.id }}
                 className="flex items-center gap-4 p-4 hover:bg-surface-hover"
               >
-                <FoodThumb
-                  label=""
-                  tone={k?.tone}
-                  className="size-12 shrink-0 rounded-tile"
-                />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-fg">
-                    {k?.name}
+                    {o.kitchenName}
                   </span>
                   <span className="block text-sm text-fg-muted">
-                    {formatDate(o.placedAt)},{' '}
-                    {o.items.reduce((n, i) => n + i.quantity, 0)} items,{' '}
-                    {formatPrice(orderTotal(o))}
+                    {o.code}, {formatDate(o.createdAt)}, {n}{' '}
+                    {n === 1 ? 'item' : 'items'}, {formatPrice(o.total)}
                   </span>
                 </span>
-                <OrderStatusBadge status={o.status} />
+                <Badge tone={STATUS_META[o.status].tone}>
+                  {statusLabel(o)}
+                </Badge>
                 <CaretRightIcon size={14} className="text-fg-subtle" />
               </Link>
             )

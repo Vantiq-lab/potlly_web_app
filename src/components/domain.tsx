@@ -13,7 +13,7 @@ import type { Icon } from '@phosphor-icons/react'
 import { Badge } from './ui/Badge'
 import type { Tone } from './ui/Badge'
 import { cx } from '#/lib/cx'
-import type { OrderStatus } from '#/lib/mock'
+import type { OrderStatus } from '#/lib/ordering'
 
 export const STATUS_META: Record<OrderStatus, { label: string; tone: Tone }> = {
   requested: { label: 'Requested', tone: 'warning' },
