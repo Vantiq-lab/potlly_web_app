@@ -8,7 +8,7 @@ export function Logo({ className }: { className?: string }) {
         <CookingPotIcon size={17} weight="fill" />
       </span>
       <span className="font-display text-[19px] font-semibold tracking-tight">
-        potlly
+        Potlly
       </span>
     </span>
   )

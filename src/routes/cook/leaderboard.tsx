@@ -10,9 +10,9 @@ export const Route = createFileRoute('/cook/leaderboard')({
   component: Leaderboard,
 })
 
-// TODO(data): rpc get_points_leaderboard(p_scope, p_season) -> top 10 + caller's place.
+// TODO(data): rpc get_points_leaderboard({ p_scope: 'city' | 'canada', p_season: date | null }) -> top 10 + caller's place.
 function Leaderboard() {
-  const [scope, setScope] = useState<'national' | 'city'>('national')
+  const [scope, setScope] = useState<'canada' | 'city'>('canada')
   const [season, setSeason] = useState<'month' | 'all'>('month')
   return (
     <>
@@ -26,7 +26,7 @@ function Leaderboard() {
           value={scope}
           onChange={setScope}
           options={[
-            { value: 'national', label: 'All of Canada' },
+            { value: 'canada', label: 'All of Canada' },
             { value: 'city', label: 'Toronto' },
           ]}
         />

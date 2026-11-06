@@ -7,7 +7,7 @@ import {
 } from '@phosphor-icons/react'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Card, CardHeader } from '#/components/ui/Card'
-import { BarSpark, Meter, StatCard } from '#/components/ui/StatCard'
+import { BarSpark, Ring, StatCard } from '#/components/ui/StatCard'
 import { formatPrice } from '#/lib/format'
 import { dishesFor, myKitchen } from '#/lib/mock'
 
@@ -20,7 +20,7 @@ function Analytics() {
   const popular = dishesFor(myKitchen.id)
     .map((d, i) => ({ ...d, orders: [42, 37, 18, 29, 11][i] ?? 5 }))
     .sort((a, b) => b.orders - a.orders)
-  const top = popular[0]?.orders ?? 1
+  const totalOrders = popular.reduce((n, d) => n + d.orders, 0)
   return (
     <>
       <PageHeader
@@ -73,25 +73,31 @@ function Analytics() {
         />
       </div>
       <Card className="mt-6 p-5">
-        <CardHeader title="Popular dishes" />
-        <ul className="mt-4 flex flex-col gap-4">
+        <CardHeader
+          title="Popular dishes"
+          action={
+            <span className="text-sm text-fg-muted tabular-nums">
+              {totalOrders} orders
+            </span>
+          }
+        />
+        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {popular.map((d) => (
             <li
               key={d.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5"
+              className="flex flex-col items-center gap-3 rounded-tile border border-line bg-surface px-3 py-5 text-center"
             >
-              <span className="truncate text-sm font-medium text-fg">
-                {d.name}
-              </span>
-              <span className="text-sm text-fg-muted tabular-nums">
-                {d.orders} orders, {formatPrice(d.orders * d.price)}
-              </span>
-              <div className="col-span-2">
-                <Meter
-                  size="sm"
-                  label={`${d.name} share of orders`}
-                  value={d.orders / top}
-                />
+              <Ring
+                value={d.orders / totalOrders}
+                label={`${d.name}, share of all orders`}
+              />
+              <div className="min-w-0">
+                <p className="line-clamp-2 text-sm font-medium text-fg">
+                  {d.name}
+                </p>
+                <p className="mt-1 text-xs text-fg-muted tabular-nums">
+                  {d.orders} orders, {formatPrice(d.orders * d.price)}
+                </p>
               </div>
             </li>
           ))}

@@ -11,7 +11,7 @@ function AuthLayout() {
       <aside className="relative hidden overflow-hidden bg-promo p-12 text-white lg:flex lg:flex-col">
         <Link to="/" className="text-white">
           <span className="font-display text-xl font-semibold tracking-tight">
-            potlly
+            Potlly
           </span>
         </Link>
         <div className="mt-auto max-w-md">
