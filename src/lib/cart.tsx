@@ -1,0 +1,199 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
+import type { ReactNode } from 'react'
+import { toast } from 'sonner'
+import { useRouter } from '@tanstack/react-router'
+import type { Dish, Kitchen } from './catalog'
+
+/**
+ * One-kitchen cart, persisted in localStorage (mobile: cart-store, persisted with
+ * AsyncStorage under `potlly.cart`). Adding a dish from another kitchen asks first.
+ * Prices here are display-only: place_order re-prices from dishes on the server.
+ */
+export interface CartLine {
+  dishId: string
+  name: string
+  unitPrice: number
+  quantity: number
+}
+
+interface CartState {
+  kitchenId: string | null
+  kitchenName: string | null
+  lines: CartLine[]
+}
+
+type KitchenRef = Pick<Kitchen, 'id' | 'name'>
+
+interface PendingSwitch {
+  dish: Dish
+  kitchen: KitchenRef
+  quantity: number
+}
+
+interface CartApi extends CartState {
+  count: number
+  subtotal: number
+  /** Adds to the cart; a dish from another kitchen waits in `pendingSwitch` for confirmation. */
+  add: (dish: Dish, kitchen: KitchenRef, quantity?: number) => void
+  /** Set when the customer tried to add a dish from a different kitchen. */
+  pendingSwitch: PendingSwitch | null
+  confirmSwitch: () => void
+  cancelSwitch: () => void
+  setQuantity: (dishId: string, quantity: number) => void
+  clear: () => void
+}
+
+const STORAGE_KEY = 'potlly.cart'
+const empty: CartState = { kitchenId: null, kitchenName: null, lines: [] }
+
+function isCartState(value: unknown): value is CartState {
+  const v = value as Partial<CartState> | null
+  return !!v && Array.isArray(v.lines) && 'kitchenId' in v
+}
+
+const CartContext = createContext<CartApi | null>(null)
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const router = useRouter()
+  const [state, setState] = useState<CartState>(empty)
+  const [pendingSwitch, setPendingSwitch] = useState<PendingSwitch | null>(null)
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY)
+      const parsed: unknown = raw ? JSON.parse(raw) : null
+      // Older carts (sample-data era) have no kitchenName; keep them readable.
+      if (isCartState(parsed)) setState({ ...empty, ...parsed })
+    } catch {
+      // Storage unavailable or corrupt: start empty.
+    }
+  }, [])
+
+  const persist = useCallback((next: CartState) => {
+    setState(next)
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      // Ignore: cart still works for this tab.
+    }
+  }, [])
+
+  /** Adds to `base`, which is the current cart or an empty one when switching kitchens. */
+  const addTo = useCallback(
+    (base: CartState, dish: Dish, kitchen: KitchenRef, quantity: number) => {
+      const existing = base.lines.find((l) => l.dishId === dish.id)
+      const lines = existing
+        ? base.lines.map((l) =>
+            l.dishId === dish.id
+              ? { ...l, quantity: l.quantity + quantity }
+              : l,
+          )
+        : [
+            ...base.lines,
+            {
+              dishId: dish.id,
+              name: dish.name,
+              unitPrice: dish.price,
+              quantity,
+            },
+          ]
+      persist({ kitchenId: kitchen.id, kitchenName: kitchen.name, lines })
+      // One id so quick repeat adds update this toast instead of stacking.
+      toast.success(
+        quantity > 1
+          ? `Added ${quantity} × ${dish.name}`
+          : `Added ${dish.name}`,
+        {
+          id: 'cart-add',
+          description: `From ${kitchen.name}`,
+          action: {
+            label: 'View cart',
+            onClick: () => void router.navigate({ to: '/cart' }),
+          },
+        },
+      )
+    },
+    [persist, router],
+  )
+
+  // Mobile cart-store rule: one kitchen per cart; switching asks before clearing.
+  const add = useCallback(
+    (dish: Dish, kitchen: KitchenRef, quantity = 1) => {
+      if (state.lines.length && state.kitchenId !== dish.kitchenId) {
+        setPendingSwitch({ dish, kitchen, quantity })
+        return
+      }
+      addTo(
+        state.kitchenId === dish.kitchenId ? state : empty,
+        dish,
+        kitchen,
+        quantity,
+      )
+    },
+    [state, addTo],
+  )
+
+  const confirmSwitch = useCallback(() => {
+    if (pendingSwitch) {
+      addTo(
+        empty,
+        pendingSwitch.dish,
+        pendingSwitch.kitchen,
+        pendingSwitch.quantity,
+      )
+    }
+    setPendingSwitch(null)
+  }, [pendingSwitch, addTo])
+
+  const cancelSwitch = useCallback(() => setPendingSwitch(null), [])
+
+  const setQuantity = useCallback(
+    (dishId: string, quantity: number) => {
+      const lines = state.lines
+        .map((l) => (l.dishId === dishId ? { ...l, quantity } : l))
+        .filter((l) => l.quantity > 0)
+      persist(lines.length ? { ...state, lines } : empty)
+    },
+    [state, persist],
+  )
+
+  const clear = useCallback(() => persist(empty), [persist])
+
+  const value = useMemo<CartApi>(
+    () => ({
+      ...state,
+      count: state.lines.reduce((n, l) => n + l.quantity, 0),
+      subtotal: state.lines.reduce((n, l) => n + l.quantity * l.unitPrice, 0),
+      add,
+      pendingSwitch,
+      confirmSwitch,
+      cancelSwitch,
+      setQuantity,
+      clear,
+    }),
+    [
+      state,
+      add,
+      pendingSwitch,
+      confirmSwitch,
+      cancelSwitch,
+      setQuantity,
+      clear,
+    ],
+  )
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>
+}
+
+export function useCart(): CartApi {
+  const ctx = useContext(CartContext)
+  if (!ctx) throw new Error('useCart must be used inside <CartProvider>')
+  return ctx
+}

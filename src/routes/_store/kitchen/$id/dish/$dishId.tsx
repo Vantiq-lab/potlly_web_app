@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import {
+  Link,
+  createFileRoute,
+  getRouteApi,
+  notFound,
+} from '@tanstack/react-router'
+import { MinusIcon, PlusIcon } from '@phosphor-icons/react'
+import { Button } from '#/components/ui/Button'
+import { Badge } from '#/components/ui/Badge'
+import { CATEGORY_ICONS, FoodThumb, toneFor } from '#/components/domain'
+import { useCart } from '#/lib/cart'
+import { getCategory } from '#/lib/catalog-constants'
+import type { KitchenPage } from '#/lib/catalog-server'
+import { formatPrice } from '#/lib/format'
+
+const kitchenRoute = getRouteApi('/_store/kitchen/$id')
+
+/** The kitchen layout already loaded this kitchen's menu; reuse it instead of refetching. */
+function kitchenData(
+  matches: Array<{ routeId: string; loaderData?: unknown }>,
+): KitchenPage | undefined {
+  return matches.find((m) => m.routeId === '/_store/kitchen/$id')
+    ?.loaderData as KitchenPage | undefined
+}
+
+export const Route = createFileRoute('/_store/kitchen/$id/dish/$dishId')({
+  head: ({ matches, params }) => {
+    const page = kitchenData(matches)
+    const dish = page?.dishes.find((d) => d.id === params.dishId)
+    if (!page || !dish) return {}
+    const description =
+      `${dish.description} ${formatPrice(dish.price)} from ${page.kitchen.name} on Potlly.`.trim()
+    return {
+      meta: [
+        { title: `${dish.name} | ${page.kitchen.name} | Potlly` },
+        { name: 'description', content: description },
+        { property: 'og:title', content: dish.name },
+        { property: 'og:description', content: description },
+        ...(dish.imageUrl
+          ? [{ property: 'og:image', content: dish.imageUrl }]
+          : []),
+      ],
+    }
+  },
+  component: DishPage,
+})
+
+function DishPage() {
+  const { dishId } = Route.useParams()
+  const { kitchen: k, dishes } = kitchenRoute.useLoaderData()
+  const dish = dishes.find((d) => d.id === dishId)
+  const { add, kitchenId } = useCart()
+  const [qty, setQty] = useState(1)
+  if (!dish) throw notFound()
+  const replacing = kitchenId !== null && kitchenId !== dish.kitchenId
+
+  return (
+    <div className="grid gap-8 md:grid-cols-2">
+      <FoodThumb
+        label={dish.name}
+        src={dish.imageUrl}
+        tone={toneFor(dish.kitchenId)}
+        icon={CATEGORY_ICONS[dish.categorySlug]}
+        className="aspect-square w-full rounded-[1.25rem]"
+      />
+      <div className="flex flex-col">
+        <Badge className="self-start">
+          {getCategory(dish.categorySlug)?.label ?? 'Dish'}
+        </Badge>
+        <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-fg">
+          {dish.name}
+        </h2>
+        {dish.description ? (
+          <p className="mt-4 max-w-prose text-fg">{dish.description}</p>
+        ) : null}
+        <p className="mt-6 font-display text-3xl font-semibold text-fg tabular-nums">
+          {formatPrice(dish.price * qty)}
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="flex items-center rounded-full border border-line">
+            <button
+              type="button"
+              aria-label="Fewer"
+              onClick={() => setQty((q) => Math.max(1, q - 1))}
+              className="flex size-10 items-center justify-center text-fg-muted hover:text-fg"
+            >
+              <MinusIcon size={15} />
+            </button>
+            <span
+              className="w-8 text-center font-semibold tabular-nums"
+              aria-live="polite"
+            >
+              {qty}
+            </span>
+            <button
+              type="button"
+              aria-label="More"
+              onClick={() => setQty((q) => q + 1)}
+              className="flex size-10 items-center justify-center text-fg-muted hover:text-fg"
+            >
+              <PlusIcon size={15} />
+            </button>
+          </div>
+          <Button
+            disabled={!dish.available}
+            onClick={() => add(dish, k, qty)}
+            className="h-11 rounded-full px-6"
+          >
+            {dish.available ? 'Add to cart' : 'Sold out today'}
+          </Button>
+        </div>
+        {replacing ? (
+          <p className="mt-3 text-sm text-warning">
+            Your cart has dishes from another kitchen. Adding this asks to start
+            a new cart.
+          </p>
+        ) : null}
+        <Link
+          to="/kitchen/$id/menu"
+          params={{ id: k.id }}
+          className="mt-8 text-sm font-medium text-brand"
+        >
+          Back to {k.name}'s menu
+        </Link>
+      </div>
+    </div>
+  )
+}

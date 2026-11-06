@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CircleHalfIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
 
 type ThemeMode = 'light' | 'dark' | 'auto'
 
@@ -67,15 +68,18 @@ export default function ThemeToggle() {
       ? 'Theme mode: auto (system). Click to switch to light mode.'
       : `Theme mode: ${mode}. Click to switch mode.`
 
+  const Icon =
+    mode === 'auto' ? CircleHalfIcon : mode === 'dark' ? MoonIcon : SunIcon
+
   return (
     <button
       type="button"
       onClick={toggleMode}
       aria-label={label}
       title={label}
-      className="rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] shadow-[0_8px_22px_rgba(30,90,72,0.08)] transition hover:-translate-y-0.5"
+      className="flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors duration-200 hover:bg-surface-hover hover:text-fg"
     >
-      {mode === 'auto' ? 'Auto' : mode === 'dark' ? 'Dark' : 'Light'}
+      <Icon size={18} />
     </button>
   )
 }
