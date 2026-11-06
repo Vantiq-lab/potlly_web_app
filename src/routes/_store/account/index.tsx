@@ -14,6 +14,7 @@ import { Button } from '#/components/ui/Button'
 import { SelectField, TextField } from '#/components/ui/Field'
 import { AREAS, DEFAULT_AREA, areaLabel } from '#/lib/catalog-constants'
 import { requireSession } from '#/lib/session'
+import { SignOutButton } from '#/components/SignOutButton'
 
 export const Route = createFileRoute('/_store/account/')({
   beforeLoad: ({ context, location }) =>
@@ -53,7 +54,7 @@ function Account() {
           </SelectField>
           <div className="flex gap-2">
             <Button>Save</Button>
-            <Button variant="secondary">Sign out</Button>
+            <SignOutButton />
           </div>
         </Card>
         <Card className="h-fit divide-y divide-line">

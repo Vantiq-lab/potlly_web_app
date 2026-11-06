@@ -14,11 +14,11 @@ import { Logo } from './Logo'
 import { CartSwitchDialog } from '../store/CartSwitchDialog'
 import ThemeToggle from '../ThemeToggle'
 import { useCart } from '#/lib/cart'
+import { useSession } from '#/lib/useSession'
 import { DEFAULT_AREA, areaLabel } from '#/lib/catalog-constants'
 
 /**
  * Customer storefront frame. Browsing works signed out; account pages gate themselves.
- * TODO(auth): show the "Kitchen console" link only when profiles.role = 'chef'.
  */
 export function StoreShell({ children }: { children: ReactNode }) {
   return (
@@ -35,6 +35,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
 
 function StoreHeader() {
   const { count } = useCart()
+  const session = useSession()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
 
@@ -97,28 +98,41 @@ function StoreHeader() {
           >
             Orders
           </Link>
-          <Link
-            to="/cook"
-            className="hidden h-9 items-center gap-1.5 rounded-control px-3 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg lg:inline-flex"
-          >
-            <CookingPotIcon size={16} />
-            Kitchen console
-          </Link>
-          <Link
-            to="/notifications"
-            aria-label="Notifications"
-            className="flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-          >
-            <BellIcon size={19} />
-          </Link>
+          {session?.role === 'chef' ? (
+            <Link
+              to="/cook"
+              className="hidden h-9 items-center gap-1.5 rounded-control px-3 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg lg:inline-flex"
+            >
+              <CookingPotIcon size={16} />
+              Kitchen console
+            </Link>
+          ) : null}
+          {session ? (
+            <Link
+              to="/notifications"
+              aria-label="Notifications"
+              className="flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            >
+              <BellIcon size={19} />
+            </Link>
+          ) : null}
           <ThemeToggle />
-          <Link
-            to="/account"
-            aria-label="Account"
-            className="flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-          >
-            <UserCircleIcon size={21} />
-          </Link>
+          {session ? (
+            <Link
+              to="/account"
+              aria-label="Account"
+              className="flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            >
+              <UserCircleIcon size={21} />
+            </Link>
+          ) : (
+            <Link
+              to="/sign-in"
+              className="inline-flex h-9 items-center rounded-control px-3 text-sm font-medium text-fg transition-colors hover:bg-surface-hover"
+            >
+              Sign in
+            </Link>
+          )}
           <Link
             to="/cart"
             className="ml-1 inline-flex h-9 items-center gap-2 rounded-full bg-brand px-3.5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong"

@@ -35,6 +35,11 @@ TanStack Start (React 19, SSR) app scaffolded with `create-tsrouter-app` (see `.
 - `src/routes/cook.tsx` (`CookShell`, a sidebar dashboard): the chef console at `/cook/*`. Sidebar items live in `src/components/shell/cookNav.ts`. The orders kanban is `src/components/cook/OrderBoard.tsx`, and `NEXT_STATUS` there mirrors the `advance_order` state machine.
 - `src/routes/_auth.tsx`: `/sign-in` and `/sign-up`.
 - Pages are **UI-first**. Data comes from `src/lib/mock.ts`, which roughly follows the table shapes, and each page has `TODO(data)` / `TODO(auth)` comments naming the table or RPC it should use. The cart (`src/lib/cart.tsx`) is a real one-kitchen cart saved in `localStorage`.
+- **Auth and session:**
+  - `src/lib/supabase/client.ts` is the browser client; `src/lib/supabase/server.ts` is the per-request server client, using TanStack Start's `getCookies`/`setCookie`. Sessions live in cookies, so SSR sees them.
+  - The root route's `beforeLoad` calls the `fetchSession` server function (`src/lib/session.ts`). It verifies the user with `auth.getUser()` and reads the role from `profiles`, and its result is available as `context.session` / `useSession()`.
+  - Protected routes call `requireSession(context.session, location.href)` in `beforeLoad`, which redirects to `/sign-in?redirect=...`. `/cook` also requires `role === 'chef'`.
+  - Auth actions are in `src/lib/auth.ts`, mirroring mobile. Call `router.invalidate()` after any of them.
 - Route files should export only `Route`. Put shared constants in `src/lib/`. Loader data must be serializable for SSR, so no functions.
 - Helpers copied from mobile, to keep in sync: `src/lib/format.ts`, `catalog-constants.ts`, `operating-hours.ts` and `ordering-schedule.ts` are unchanged; `kitchen-location.ts` drops only the GPS helper. ESLint's `no-unnecessary-condition` rule is off for these files so they stay identical to mobile.
 - **US kitchens:** a kitchen's location can be in Canada or the US (`kitchen-location.ts`). `kitchens.area` is stored as "City, REGION, Country", and `kitchens.timezone` is set from the region with `timezoneForArea` (`REGION_TIMEZONES`). Money (CAD), `AREAS`, phone parsing (CA) and the Interac copy stay Canadian until the US market is decided, so don't add currency handling.

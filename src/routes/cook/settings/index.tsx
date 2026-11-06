@@ -3,6 +3,7 @@ import { Card } from '#/components/ui/Card'
 import { Button } from '#/components/ui/Button'
 import { TextField } from '#/components/ui/Field'
 import { myKitchen } from '#/lib/mock'
+import { SignOutButton } from '#/components/SignOutButton'
 
 export const Route = createFileRoute('/cook/settings/')({
   component: () => (
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/cook/settings/')({
             Sign out of Potlly on this browser.
           </p>
         </div>
-        <Button variant="secondary">Sign out</Button>
+        <SignOutButton />
       </Card>
     </div>
   ),

@@ -1,5 +1,6 @@
 import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { Logo } from '#/components/shell/Logo'
+import authImage from '#/assets/images/auth-jollof.jpg'
 
 export const Route = createFileRoute('/_auth')({
   component: AuthLayout,
@@ -8,7 +9,17 @@ export const Route = createFileRoute('/_auth')({
 function AuthLayout() {
   return (
     <div className="grid min-h-dvh bg-canvas lg:grid-cols-[1fr_minmax(0,560px)]">
-      <aside className="relative hidden overflow-hidden bg-promo p-12 text-white lg:flex lg:flex-col">
+      <aside className="relative isolate hidden overflow-hidden bg-promo p-12 text-white lg:flex lg:flex-col">
+        <img
+          src={authImage}
+          alt=""
+          aria-hidden
+          className="absolute inset-0 -z-10 size-full object-cover object-[50%_45%]"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-linear-to-t from-promo via-promo/70 to-promo/40"
+        />
         <Link to="/" className="text-white">
           <span className="font-display text-xl font-semibold tracking-tight">
             Potlly
@@ -25,7 +36,7 @@ function AuthLayout() {
         </div>
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-32 -right-32 size-[28rem] rounded-full bg-brand/40 blur-3xl"
+          className="pointer-events-none absolute -top-32 -right-32 -z-10 size-112 rounded-full bg-brand/30 blur-3xl"
         />
       </aside>
       <main className="flex flex-col px-4 py-8 sm:px-10">
