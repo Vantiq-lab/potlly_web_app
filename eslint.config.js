@@ -20,6 +20,9 @@ export default [
     files: [
       'src/lib/format.ts',
       'src/lib/catalog.ts',
+      'src/lib/ordering.ts',
+      'src/lib/realtime.ts',
+      'src/lib/reach-analytics.ts',
       'src/lib/catalog-constants.ts',
       'src/lib/operating-hours.ts',
       'src/lib/ordering-schedule.ts',

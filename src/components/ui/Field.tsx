@@ -153,7 +153,12 @@ export function ChoiceGroup<T extends string>({
 }: {
   label: string
   value: T
-  options: Array<{ value: T; label: string; description?: string }>
+  options: Array<{
+    value: T
+    label: string
+    description?: string
+    disabled?: boolean
+  }>
   onChange: (next: T) => void
 }) {
   return (
@@ -167,9 +172,10 @@ export function ChoiceGroup<T extends string>({
             key={o.value}
             type="button"
             aria-pressed={value === o.value}
+            disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={cx(
-              'rounded-tile border px-3.5 py-3 text-left transition-colors duration-200',
+              'rounded-tile border px-3.5 py-3 text-left transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50',
               value === o.value
                 ? 'border-brand bg-brand-soft'
                 : 'border-line bg-surface hover:border-line-strong',

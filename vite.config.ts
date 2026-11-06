@@ -9,6 +9,8 @@ import { nitro } from 'nitro/vite'
 
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
+  // React Native's __DEV__, used by lib files ported from mobile.
+  define: { __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production') },
   plugins: [
     devtools(),
     nitro({ rollupConfig: { external: [/^@sentry\//] } }),
