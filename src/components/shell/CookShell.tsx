@@ -28,8 +28,8 @@ export function CookShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-canvas lg:p-3">
-      <div className="flex min-h-dvh overflow-hidden bg-surface lg:min-h-[calc(100dvh-1.5rem)] lg:rounded-[1.25rem] lg:border lg:border-line">
-        <aside className="hidden w-64 shrink-0 border-r border-line lg:flex print:hidden">
+      <div className="flex min-h-dvh overflow-clip bg-surface lg:min-h-[calc(100dvh-1.5rem)] lg:rounded-[1.25rem] lg:border lg:border-line">
+        <aside className="hidden w-64 shrink-0 border-r border-line lg:sticky lg:top-3 lg:flex lg:h-[calc(100dvh-1.5rem)] lg:self-start print:hidden">
           <SidebarContent />
         </aside>
 

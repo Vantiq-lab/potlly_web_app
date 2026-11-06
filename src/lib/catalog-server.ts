@@ -12,7 +12,6 @@ import {
 import type {
   Dish,
   DishRow,
-  FeaturedKitchenRow,
   FeaturedOverride,
   Kitchen,
   KitchenRow,
@@ -111,9 +110,7 @@ export const fetchFeaturedOverride = createServerFn({ method: 'GET' }).handler(
     if (error) throw new Error(error.message)
     return {
       weekKey,
-      override: data
-        ? rowToFeaturedOverride(data)
-        : null,
+      override: data ? rowToFeaturedOverride(data) : null,
     }
   },
 )
@@ -141,5 +138,24 @@ export const fetchMyReviews = createServerFn({ method: 'GET' }).handler(
       .order('created_at', { ascending: false })
     if (error) throw new Error(error.message)
     return (data as unknown as ReviewRow[]).map(rowToReview)
+  },
+)
+
+/**
+ * The signed-in chef's own kitchen (published or not), for the console's public
+ * preview. RLS lets the owner read their row. Full chef data comes in Phase 3.
+ */
+export const fetchMyKitchen = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<Kitchen | null> => {
+    const supabase = getSupabaseServerClient()
+    const { data: auth } = await supabase.auth.getUser()
+    if (!auth.user) return null
+    const { data, error } = await supabase
+      .from('kitchens')
+      .select(KITCHEN_COLUMNS)
+      .eq('owner_id', auth.user.id)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    return data ? rowToKitchen(data) : null
   },
 )

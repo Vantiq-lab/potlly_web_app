@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
-import { Button } from '#/components/ui/Button'
+import { Button, ButtonLink  } from '#/components/ui/Button'
 import {
   ChoiceGroup,
   SelectField,
@@ -12,7 +12,9 @@ import {
 import { CartSummary } from '#/components/store/CartSummary'
 import { useCart } from '#/lib/cart'
 import { formatFeeRange } from '#/lib/format'
-import { kitchenById, kitchens } from '#/lib/mock'
+import { getKitchen } from '#/lib/catalog'
+import type { Kitchen } from '#/lib/catalog'
+import { useCatalog } from '#/lib/useCatalog'
 import { requireSession } from '#/lib/session'
 
 export const Route = createFileRoute('/_store/checkout')({
@@ -21,11 +23,37 @@ export const Route = createFileRoute('/_store/checkout')({
   component: Checkout,
 })
 
-// TODO(auth): requires a session. TODO(data): rpc place_order (server re-prices; never send totals).
-// Slots come from lib/ordering-schedule.ts (port from mobile) in the kitchen's timezone.
 function Checkout() {
   const cart = useCart()
-  const kitchen = (cart.kitchenId && kitchenById(cart.kitchenId)) || kitchens[0]
+  const { kitchens } = useCatalog()
+  const kitchen = cart.kitchenId
+    ? getKitchen(kitchens, cart.kitchenId)
+    : undefined
+
+  if (!kitchen || cart.lines.length === 0) {
+    return (
+      <div className="mx-auto flex max-w-lg flex-col gap-4">
+        <PageHeader title="Checkout" />
+        <CartSummary showCheckout={false} />
+        {cart.lines.length > 0 ? (
+          <p className="text-sm text-fg-muted">
+            {cart.kitchenName ?? 'This kitchen'} isn't taking orders on Potlly
+            right now. Clear your cart to order from another kitchen.
+          </p>
+        ) : null}
+        <ButtonLink to="/" variant="secondary" className="self-start">
+          Browse kitchens
+        </ButtonLink>
+      </div>
+    )
+  }
+  return <CheckoutForm kitchen={kitchen} />
+}
+
+// TODO(data): rpc place_order (Phase 2; server re-prices, never send totals).
+// Slots: preorderDays / canOrderNow from lib/ordering-schedule.ts in the kitchen's timezone.
+function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
+  const cart = useCart()
   const [method, setMethod] = useState<'delivery' | 'pickup'>(
     kitchen.offersDelivery ? 'delivery' : 'pickup',
   )
@@ -82,7 +110,7 @@ function Checkout() {
                   label: 'As soon as possible',
                   description: 'The kitchen confirms a ready time',
                 },
-                ...(kitchen.acceptsPreorder
+                ...(kitchen.acceptsPreorders
                   ? [
                       {
                         value: 'later' as const,

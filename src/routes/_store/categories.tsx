@@ -2,10 +2,16 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { CATEGORY_ICONS } from '#/components/domain'
 import { CATEGORIES } from '#/lib/catalog-constants'
-import { dishes } from '#/lib/mock'
+import { getDishesByCategory } from '#/lib/catalog'
+import { useCatalog } from '#/lib/useCatalog'
 
 export const Route = createFileRoute('/_store/categories')({
-  component: () => (
+  component: Categories,
+})
+
+function Categories() {
+  const { dishes } = useCatalog()
+  return (
     <>
       <PageHeader
         title="Categories"
@@ -14,7 +20,7 @@ export const Route = createFileRoute('/_store/categories')({
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {CATEGORIES.map((c) => {
           const Icon = CATEGORY_ICONS[c.slug]
-          const n = dishes.filter((d) => d.category === c.slug).length
+          const n = getDishesByCategory(dishes, c.slug).length
           return (
             <Link
               key={c.slug}
@@ -29,12 +35,14 @@ export const Route = createFileRoute('/_store/categories')({
                 <span className="block font-display text-lg font-semibold tracking-tight text-fg">
                   {c.label}
                 </span>
-                <span className="block text-sm text-fg-muted">{n} dishes</span>
+                <span className="block text-sm text-fg-muted">
+                  {n} {n === 1 ? 'dish' : 'dishes'}
+                </span>
               </span>
             </Link>
           )
         })}
       </div>
     </>
-  ),
-})
+  )
+}

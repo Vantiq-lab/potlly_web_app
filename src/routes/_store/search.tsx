@@ -7,38 +7,72 @@ import { SelectField } from '#/components/ui/Field'
 import { SegmentTabs } from '#/components/ui/Tabs'
 import { DishCard } from '#/components/store/DishCard'
 import { KitchenCard } from '#/components/store/KitchenCard'
-import { AREAS, CATEGORIES, areaLabel } from '#/lib/catalog-constants'
-import { dishes, kitchens } from '#/lib/mock'
+import {
+  CATEGORIES,
+  POPULAR_SEARCHES,
+  PRICE_BUCKETS,
+  RATING_BUCKETS,
+  SORT_OPTIONS,
+} from '#/lib/catalog-constants'
+import type { SearchFilters, SortOption } from '#/lib/catalog-constants'
+import { getKitchen, searchDishes, searchKitchens } from '#/lib/catalog'
+import { useCatalog } from '#/lib/useCatalog'
+
+interface SearchParams {
+  q?: string
+  category?: string
+  maxPrice?: number
+  minRating?: number
+  sort?: SortOption
+}
+
+const num = (v: unknown) => {
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN
+  return Number.isFinite(n) && n > 0 ? n : undefined
+}
 
 export const Route = createFileRoute('/_store/search')({
-  validateSearch: (s: Record<string, unknown>): { q?: string } => ({
+  // Filters live in the URL so results can be shared and survive a refresh.
+  validateSearch: (s: Record<string, unknown>): SearchParams => ({
     q: typeof s.q === 'string' && s.q ? s.q : undefined,
+    category:
+      typeof s.category === 'string' &&
+      CATEGORIES.some((c) => c.slug === s.category)
+        ? s.category
+        : undefined,
+    maxPrice: num(s.maxPrice),
+    minRating: num(s.minRating),
+    sort: SORT_OPTIONS.find((o) => o.value === s.sort)?.value,
   }),
   component: Search,
 })
 
-// TODO(data): filter client-side over the loaded catalog with lib/catalog.ts (port from mobile).
+// Same client-side search as mobile, over the catalog the /_store layout loaded.
 function Search() {
-  const { q = '' } = Route.useSearch()
+  const params = Route.useSearch()
+  const { q = '' } = params
   const navigate = useNavigate({ from: '/search' })
+  const { kitchens, dishes } = useCatalog()
   const [tab, setTab] = useState<'dishes' | 'kitchens'>('dishes')
-  const needle = q.toLowerCase()
-  const dishHits = dishes.filter(
-    (d) =>
-      d.name.toLowerCase().includes(needle) ||
-      d.description.toLowerCase().includes(needle),
-  )
-  const kitchenHits = kitchens.filter(
-    (k) =>
-      k.name.toLowerCase().includes(needle) ||
-      k.tagline.toLowerCase().includes(needle),
-  )
+
+  const filters: SearchFilters = {
+    category: params.category,
+    maxPrice: params.maxPrice,
+    minRating: params.minRating,
+    sort: params.sort,
+  }
+  const dishHits = searchDishes(dishes, kitchens, q, filters)
+  const kitchenHits = searchKitchens(kitchens, dishes, q, filters)
+  const hasQuery = q.trim().length > 0 || Object.values(filters).some(Boolean)
+
+  const setParam = (patch: Partial<SearchParams>) =>
+    void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
 
   return (
     <>
       <PageHeader
         title={q ? `Results for "${q}"` : 'Search'}
-        description="Find a dish or a kitchen in your city."
+        description="Find a dish or a kitchen near you."
       />
       <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <Card className="flex h-fit flex-col gap-4 p-4">
@@ -47,8 +81,8 @@ function Search() {
             onSubmit={(e) => {
               e.preventDefault()
               const value = new FormData(e.currentTarget).get('q')
-              void navigate({
-                search: { q: typeof value === 'string' ? value : undefined },
+              setParam({
+                q: typeof value === 'string' && value ? value : undefined,
               })
             }}
             className="relative"
@@ -63,18 +97,20 @@ function Search() {
             <input
               id="q"
               name="q"
+              key={q}
               defaultValue={q}
               type="search"
-              placeholder="Search"
+              placeholder="Jollof, suya, egusi..."
               className="h-10 w-full rounded-control border border-line bg-surface pr-3 pl-9 text-sm focus:border-brand focus:outline-none"
             />
           </form>
-          <SelectField label="City" defaultValue="Toronto, ON">
-            {AREAS.map((a) => (
-              <option key={a.id}>{areaLabel(a)}</option>
-            ))}
-          </SelectField>
-          <SelectField label="Category" defaultValue="">
+          <SelectField
+            label="Category"
+            value={params.category ?? ''}
+            onChange={(e) =>
+              setParam({ category: e.target.value || undefined })
+            }
+          >
             <option value="">Any</option>
             {CATEGORIES.map((c) => (
               <option key={c.slug} value={c.slug}>
@@ -82,19 +118,63 @@ function Search() {
               </option>
             ))}
           </SelectField>
-          <SelectField label="Max price" defaultValue="">
+          <SelectField
+            label="Max price"
+            value={params.maxPrice ?? ''}
+            onChange={(e) => setParam({ maxPrice: num(e.target.value) })}
+          >
             <option value="">Any</option>
-            <option value="1000">Under $10</option>
-            <option value="2000">Under $20</option>
-            <option value="3000">Under $30</option>
+            {PRICE_BUCKETS.map((b) => (
+              <option key={b.value} value={b.value}>
+                {b.label}
+              </option>
+            ))}
           </SelectField>
-          <SelectField label="Fulfilment" defaultValue="">
-            <option value="">Delivery or pickup</option>
-            <option value="delivery">Delivery</option>
-            <option value="pickup">Pickup</option>
+          <SelectField
+            label="Kitchen rating"
+            value={params.minRating ?? ''}
+            onChange={(e) => setParam({ minRating: num(e.target.value) })}
+          >
+            <option value="">Any</option>
+            {RATING_BUCKETS.map((r) => (
+              <option key={r} value={r}>
+                {r}+ stars
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Sort by"
+            value={params.sort ?? 'relevance'}
+            onChange={(e) =>
+              setParam({
+                sort: SORT_OPTIONS.find((o) => o.value === e.target.value)
+                  ?.value,
+              })
+            }
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </SelectField>
         </Card>
+
         <div className="flex flex-col gap-4">
+          {!hasQuery ? (
+            <div className="flex flex-wrap gap-2" aria-label="Popular searches">
+              {POPULAR_SEARCHES.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  onClick={() => setParam({ q: term })}
+                  className="rounded-full border border-line px-3 py-1.5 text-sm text-fg-muted transition-colors hover:border-brand hover:text-fg"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <SegmentTabs
             label="Result type"
             value={tab}
@@ -110,9 +190,12 @@ function Search() {
           />
           {tab === 'dishes' ? (
             <div className="grid gap-3 xl:grid-cols-2">
-              {dishHits.map((d) => (
-                <DishCard key={d.id} dish={d} showKitchen />
-              ))}
+              {dishHits.map((d) => {
+                const k = getKitchen(kitchens, d.kitchenId)
+                return k ? (
+                  <DishCard key={d.id} dish={d} kitchen={k} showKitchen />
+                ) : null
+              })}
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -123,7 +206,8 @@ function Search() {
           )}
           {(tab === 'dishes' ? dishHits : kitchenHits).length === 0 ? (
             <p className="rounded-card border border-dashed border-line px-4 py-12 text-center text-sm text-fg-muted">
-              Nothing matches yet. Try a shorter word, like "soup" or "rice".
+              Nothing matches yet. Try a shorter word, like "soup" or "rice", or
+              clear a filter.
             </p>
           ) : null}
         </div>

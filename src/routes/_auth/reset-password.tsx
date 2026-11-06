@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { Button, buttonClass } from '#/components/ui/Button'
 import { TextField } from '#/components/ui/Field'
@@ -99,6 +100,7 @@ function ResetPassword() {
     setError(null)
     try {
       await updatePassword(password)
+      toast.success('Password updated')
       const session = await fetchSession()
       await router.invalidate()
       await router.navigate({

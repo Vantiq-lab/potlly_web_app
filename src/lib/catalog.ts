@@ -8,15 +8,10 @@
  * get a derived view back. Screens reach these through the hooks in
  * `src/hooks/use-catalog.ts`.
  */
-import {
-  CATEGORIES,
-  
-  getCategory
-  
-} from './catalog-constants'
-import type {Category, SearchFilters} from './catalog-constants';
-import { normalizeOperatingHours  } from './operating-hours'
-import type {OperatingHours} from './operating-hours';
+import { CATEGORIES, getCategory } from './catalog-constants'
+import type { Category, SearchFilters } from './catalog-constants'
+import { normalizeOperatingHours } from './operating-hours'
+import type { OperatingHours } from './operating-hours'
 import { DEFAULT_TIMEZONE, normalizeTimezone } from './ordering-schedule'
 
 // --- domain types --------------------------------------------------------

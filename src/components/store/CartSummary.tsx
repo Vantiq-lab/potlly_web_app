@@ -4,7 +4,6 @@ import { Card } from '../ui/Card'
 import { ButtonLink } from '../ui/Button'
 import { useCart } from '#/lib/cart'
 import { formatPrice } from '#/lib/format'
-import { kitchenById } from '#/lib/mock'
 
 export function CartSummary({
   showCheckout = true,
@@ -12,7 +11,6 @@ export function CartSummary({
   showCheckout?: boolean
 }) {
   const cart = useCart()
-  const kitchen = cart.kitchenId ? kitchenById(cart.kitchenId) : undefined
 
   if (!cart.lines.length) {
     return (
@@ -29,13 +27,13 @@ export function CartSummary({
   return (
     <Card className="p-5">
       <p className="text-xs text-fg-muted">Your order from</p>
-      {kitchen ? (
+      {cart.kitchenId ? (
         <Link
           to="/kitchen/$id"
-          params={{ id: kitchen.id }}
+          params={{ id: cart.kitchenId }}
           className="font-display text-lg font-semibold tracking-tight text-fg hover:text-brand"
         >
-          {kitchen.name}
+          {cart.kitchenName ?? 'Kitchen'}
         </Link>
       ) : null}
       <ul className="mt-4 divide-y divide-line">

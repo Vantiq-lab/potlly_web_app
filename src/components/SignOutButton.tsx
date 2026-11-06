@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useRouter } from '@tanstack/react-router'
 import { Button } from './ui/Button'
 import { signOut } from '#/lib/auth'
@@ -14,10 +15,14 @@ export function SignOutButton() {
         setBusy(true)
         try {
           await signOut()
-        } finally {
-          await router.invalidate()
-          await router.navigate({ to: '/' })
+        } catch {
+          toast.error('Could not sign out. Try again.')
+          setBusy(false)
+          return
         }
+        await router.invalidate()
+        toast.success('Signed out')
+        await router.navigate({ to: '/' })
       }}
     >
       {busy ? 'Signing out...' : 'Sign out'}

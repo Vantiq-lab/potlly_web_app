@@ -13,7 +13,7 @@ import type { Icon } from '@phosphor-icons/react'
 import { Badge } from './ui/Badge'
 import type { Tone } from './ui/Badge'
 import { cx } from '#/lib/cx'
-import type { Kitchen, OrderStatus } from '#/lib/mock'
+import type { OrderStatus } from '#/lib/mock'
 
 export const STATUS_META: Record<OrderStatus, { label: string; tone: Tone }> = {
   requested: { label: 'Requested', tone: 'warning' },
@@ -40,7 +40,9 @@ export const CATEGORY_ICONS: Record<string, Icon> = {
   drinks: WineIcon,
 }
 
-const toneBg: Record<Kitchen['tone'], string> = {
+export type ThumbTone = 'brand' | 'accent' | 'promo'
+
+const toneBg: Record<ThumbTone, string> = {
   brand: 'bg-[linear-gradient(135deg,#f02a1b,#faa307)]',
   accent: 'bg-[linear-gradient(135deg,#faa307,#c72316)]',
   promo: 'bg-[linear-gradient(135deg,#3d0a13,#f02a1b)]',
@@ -50,17 +52,38 @@ const toneBg: Record<Kitchen['tone'], string> = {
  * Stand-in for a kitchen or dish photo until storage URLs are wired up
  * (buckets: kitchen-photos, dish-photos).
  */
+/** Stable placeholder colour per id, so a kitchen without a photo always looks the same. */
+export function toneFor(id: string): ThumbTone {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  return (['brand', 'accent', 'promo'] as const)[h % 3]
+}
+
 export function FoodThumb({
   tone = 'brand',
+  src,
   className,
   icon: IconCmp = BowlFoodIcon,
   label,
 }: {
-  tone?: Kitchen['tone']
+  tone?: ThumbTone
+  /** Public storage URL (kitchen-photos / dish-photos). Falls back to the placeholder. */
+  src?: string
   className?: string
   icon?: Icon
   label: string
 }) {
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={label}
+        loading="lazy"
+        decoding="async"
+        className={cx('bg-surface-hover object-cover', className)}
+      />
+    )
+  }
   return (
     <div
       role="img"

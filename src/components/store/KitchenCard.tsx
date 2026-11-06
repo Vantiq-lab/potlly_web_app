@@ -1,26 +1,31 @@
 import { Link } from '@tanstack/react-router'
 import { MapPinIcon } from '@phosphor-icons/react'
 import { Badge } from '../ui/Badge'
-import { FoodThumb, Rating } from '../domain'
+import { FoodThumb, Rating, toneFor } from '../domain'
 import { formatFeeRange } from '#/lib/format'
-import type { Kitchen } from '#/lib/mock'
+import { isOpenNow } from '#/lib/ordering-schedule'
+import type { Kitchen } from '#/lib/catalog'
 
 export function KitchenCard({ kitchen }: { kitchen: Kitchen }) {
+  const open = isOpenNow(kitchen)
   return (
     <Link
       to="/kitchen/$id"
       params={{ id: kitchen.id }}
       className="group flex flex-col overflow-hidden rounded-card border border-line bg-surface-raised transition-colors duration-200 hover:border-line-strong"
     >
-      <div className="relative">
+      <div className="relative overflow-hidden">
         <FoodThumb
           label={kitchen.name}
-          tone={kitchen.tone}
-          className="aspect-16/10 transition-transform duration-500 ease-out-soft group-hover:scale-[1.02]"
+          src={kitchen.imageUrl}
+          tone={toneFor(kitchen.id)}
+          className="aspect-16/10 w-full transition-transform duration-500 ease-out-soft group-hover:scale-[1.02]"
         />
-        {!kitchen.isOpen ? (
+        {!open ? (
           <span className="absolute top-3 left-3">
-            <Badge className="bg-black/60 text-white">Closed now</Badge>
+            <Badge className="bg-black/60 text-white">
+              {kitchen.acceptsPreorders ? 'Pre-orders only now' : 'Closed now'}
+            </Badge>
           </span>
         ) : null}
       </div>
@@ -29,14 +34,20 @@ export function KitchenCard({ kitchen }: { kitchen: Kitchen }) {
           <h3 className="font-display text-[17px] leading-snug font-semibold tracking-tight text-fg">
             {kitchen.name}
           </h3>
-          <Rating value={kitchen.rating} />
+          {kitchen.ratingCount > 0 ? <Rating value={kitchen.rating} /> : null}
         </div>
-        <p className="line-clamp-2 text-sm text-fg-muted">{kitchen.tagline}</p>
+        {kitchen.tagline ? (
+          <p className="line-clamp-2 text-sm text-fg-muted">
+            {kitchen.tagline}
+          </p>
+        ) : null}
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-[13px] text-fg-muted">
-          <span className="inline-flex items-center gap-1">
-            <MapPinIcon size={13} />
-            {kitchen.area}
-          </span>
+          {kitchen.area ? (
+            <span className="inline-flex items-center gap-1">
+              <MapPinIcon size={13} />
+              {kitchen.area}
+            </span>
+          ) : null}
           {kitchen.offersDelivery ? (
             <span>
               Delivery{' '}

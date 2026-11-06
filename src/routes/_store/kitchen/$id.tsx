@@ -7,67 +7,91 @@ import {
 } from '@phosphor-icons/react'
 import { Badge } from '#/components/ui/Badge'
 import { LinkTabs } from '#/components/ui/Tabs'
-import { FoodThumb, Rating } from '#/components/domain'
+import { FoodThumb, Rating, toneFor } from '#/components/domain'
+import { fetchKitchen, fetchKitchenReviews } from '#/lib/catalog-server'
+import { timingSummary } from '#/lib/catalog'
 import { formatFeeRange } from '#/lib/format'
-import { kitchenById } from '#/lib/mock'
+import { summarizeOperatingHours } from '#/lib/operating-hours'
+import { isOpenNow } from '#/lib/ordering-schedule'
 
 export const Route = createFileRoute('/_store/kitchen/$id')({
-  loader: ({ params }) => {
-    const kitchen = kitchenById(params.id)
-    if (!kitchen) throw notFound()
-    return kitchen
+  loader: async ({ params }) => {
+    const [page, reviews] = await Promise.allSettled([
+      fetchKitchen({ data: params.id }),
+      fetchKitchenReviews({ data: params.id }),
+    ])
+    if (page.status === 'rejected') throw page.reason
+    if (!page.value) throw notFound()
+    return {
+      ...page.value,
+      // A failed reviews read shouldn't take the kitchen page down.
+      reviews: reviews.status === 'fulfilled' ? reviews.value : [],
+    }
   },
   // Shareable SSR page: OG tags for WhatsApp / social previews.
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.name} | Potlly` },
-          { name: 'description', content: loaderData.tagline },
-          { property: 'og:title', content: loaderData.name },
-          {
-            property: 'og:description',
-            content: `${loaderData.tagline} Order on Potlly.`,
-          },
-          { property: 'og:type', content: 'restaurant' },
-        ]
-      : [],
-  }),
+  head: ({ loaderData }) => {
+    if (!loaderData) return {}
+    const { kitchen } = loaderData
+    const description = kitchen.tagline || kitchen.about.slice(0, 160)
+    return {
+      meta: [
+        { title: `${kitchen.name} | Potlly` },
+        { name: 'description', content: description },
+        { property: 'og:title', content: kitchen.name },
+        {
+          property: 'og:description',
+          content: `${description} Order on Potlly.`.trim(),
+        },
+        { property: 'og:type', content: 'restaurant' },
+        ...(kitchen.imageUrl
+          ? [{ property: 'og:image', content: kitchen.imageUrl }]
+          : []),
+      ],
+    }
+  },
   component: KitchenLayout,
 })
 
 function KitchenLayout() {
-  const k = Route.useLoaderData()
+  const { kitchen: k, reviews } = Route.useLoaderData()
+  const open = isOpenNow(k)
   return (
     <>
       <section className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-center">
         <FoodThumb
           label={k.name}
-          tone={k.tone}
-          className="aspect-16/10 rounded-[1.25rem]"
+          src={k.imageUrl}
+          tone={toneFor(k.id)}
+          className="aspect-16/10 w-full rounded-[1.25rem]"
         />
         <div>
           <div className="flex flex-wrap gap-2">
-            {k.isOpen ? (
+            {open ? (
               <Badge tone="positive">Open now</Badge>
             ) : (
               <Badge tone="negative">Closed now</Badge>
             )}
-            {k.acceptsPreorder ? <Badge tone="info">Pre-orders</Badge> : null}
+            {k.acceptsPreorders ? <Badge tone="info">Pre-orders</Badge> : null}
             {k.acceptsEtransfer ? <Badge>e-Transfer</Badge> : null}
           </div>
           <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
             {k.name}
           </h1>
-          <p className="mt-1 text-fg-muted">by {k.chef}</p>
-          <p className="mt-3 max-w-prose text-fg">{k.tagline}</p>
+          {k.tagline ? (
+            <p className="mt-3 max-w-prose text-fg">{k.tagline}</p>
+          ) : null}
           <dl className="mt-5 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4 md:grid-cols-2 xl:grid-cols-4">
             <Info label="Rating">
-              <Rating value={k.rating} count={k.ratingCount} />
+              {k.ratingCount > 0 ? (
+                <Rating value={k.rating} count={k.ratingCount} />
+              ) : (
+                'No reviews yet'
+              )}
             </Info>
             <Info label="Area">
               <span className="inline-flex items-center gap-1">
                 <MapPinIcon size={14} />
-                {k.area}
+                {k.area || 'Not set'}
               </span>
             </Info>
             <Info label="Delivery">
@@ -84,16 +108,23 @@ function KitchenLayout() {
               {k.offersPickup ? (
                 <span className="inline-flex items-center gap-1">
                   <StorefrontIcon size={14} />
-                  Available
+                  {k.pickupArea || 'Available'}
                 </span>
               ) : (
                 'Not offered'
               )}
             </Info>
           </dl>
-          <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-fg-muted">
-            <ClockIcon size={14} />
-            {k.hours}
+          <p className="mt-4 inline-flex items-start gap-1.5 text-sm text-fg-muted">
+            <ClockIcon size={14} className="mt-0.5 shrink-0" />
+            <span>
+              {summarizeOperatingHours(k.operatingHours)}
+              <br />
+              {timingSummary(k)}
+              {k.offersDelivery && k.deliveryEta
+                ? `. Delivery usually ${k.deliveryEta}.`
+                : ''}
+            </span>
           </p>
         </div>
       </section>
@@ -112,7 +143,7 @@ function KitchenLayout() {
             {
               to: '/kitchen/$id/reviews',
               params: { id: k.id },
-              label: `Reviews (${k.ratingCount})`,
+              label: `Reviews (${reviews.length})`,
             },
           ]}
         />

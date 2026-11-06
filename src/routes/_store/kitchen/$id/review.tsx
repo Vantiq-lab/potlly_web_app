@@ -5,7 +5,6 @@ import { Button } from '#/components/ui/Button'
 import { Card } from '#/components/ui/Card'
 import { TextArea } from '#/components/ui/Field'
 import { cx } from '#/lib/cx'
-import { reviews } from '#/lib/mock'
 import { requireSession } from '#/lib/session'
 
 const kitchenRoute = getRouteApi('/_store/kitchen/$id')
@@ -16,10 +15,10 @@ export const Route = createFileRoute('/_store/kitchen/$id/review')({
   component: WriteReview,
 })
 
-// TODO(auth+data): requires a session; upsert own row in reviews (never touch kitchens.rating).
+// TODO(data): save by upserting own row in reviews (mobile reviews-store); never touch kitchens.rating.
 function WriteReview() {
-  const k = kitchenRoute.useLoaderData()
-  const mine = reviews.find((r) => r.kitchenId === k.id && r.isMine)
+  const { kitchen: k, reviews } = kitchenRoute.useLoaderData()
+  const mine = reviews.find((r) => r.isMine)
   const [rating, setRating] = useState(mine?.rating ?? 0)
   return (
     <Card className="max-w-xl p-6">
@@ -58,7 +57,7 @@ function WriteReview() {
         </fieldset>
         <TextArea
           label="What did you order, and how was it?"
-          defaultValue={mine?.body}
+          defaultValue={mine?.comment}
           rows={5}
         />
         <Button type="submit" disabled={rating === 0} className="self-start">

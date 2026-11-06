@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { Button } from '#/components/ui/Button'
 import { TextField } from '#/components/ui/Field'
@@ -39,6 +40,7 @@ function SignIn() {
       await signIn(email, password)
       const session = await fetchSession()
       await router.invalidate()
+      toast.success('Welcome back')
       await router.navigate({
         to: redirect ?? (session?.role === 'chef' ? '/cook' : '/'),
       })

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react'
 import { Button } from '#/components/ui/Button'
@@ -49,6 +50,12 @@ function SignUp() {
         return
       }
       await router.invalidate()
+      toast.success('Welcome to Potlly', {
+        description:
+          role === 'chef'
+            ? 'Set up your kitchen to start taking orders.'
+            : 'Your account is ready.',
+      })
       await router.navigate({ to: role === 'chef' ? '/cook' : '/' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create account.')

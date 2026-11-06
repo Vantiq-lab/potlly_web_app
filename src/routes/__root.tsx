@@ -4,6 +4,7 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { CartProvider } from '#/lib/cart'
 import { fetchSession } from '#/lib/session'
 import { ButtonLink } from '#/components/ui/Button'
+import { Toaster } from '#/components/ui/Toaster'
 
 import appCss from '../styles.css?url'
 
@@ -51,6 +52,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="font-sans antialiased">
         <CartProvider>{children}</CartProvider>
+        <Toaster />
         <TanStackDevtools
           config={{
             position: 'bottom-right',
