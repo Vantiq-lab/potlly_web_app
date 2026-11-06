@@ -9,68 +9,1227 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AboutRouteImport } from './routes/about'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as StoreRouteImport } from './routes/_store'
+import { Route as CookRouteImport } from './routes/cook'
+import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
+import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
+import { Route as StoreIndexRouteImport } from './routes/_store/index'
+import { Route as StoreAboutRouteImport } from './routes/_store/about'
+import { Route as StoreCartRouteImport } from './routes/_store/cart'
+import { Route as StoreCategoriesRouteImport } from './routes/_store/categories'
+import { Route as StoreCheckoutRouteImport } from './routes/_store/checkout'
+import { Route as StoreFeedbackRouteImport } from './routes/_store/feedback'
+import { Route as StoreHelpRouteImport } from './routes/_store/help'
+import { Route as StoreHowItWorksRouteImport } from './routes/_store/how-it-works'
+import { Route as StoreNotificationsRouteImport } from './routes/_store/notifications'
+import { Route as StoreSavedRouteImport } from './routes/_store/saved'
+import { Route as StoreSearchRouteImport } from './routes/_store/search'
+import { Route as CookIndexRouteImport } from './routes/cook/index'
+import { Route as CookAnalyticsRouteImport } from './routes/cook/analytics'
+import { Route as CookChallengeRouteImport } from './routes/cook/challenge'
+import { Route as CookKitchenRouteImport } from './routes/cook/kitchen'
+import { Route as CookLeaderboardRouteImport } from './routes/cook/leaderboard'
+import { Route as CookReviewsRouteImport } from './routes/cook/reviews'
+import { Route as CookSettingsRouteImport } from './routes/cook/settings'
+import { Route as StoreAccountIndexRouteImport } from './routes/_store/account/index'
+import { Route as StoreAccountDeleteRouteImport } from './routes/_store/account/delete'
+import { Route as StoreAccountNotificationsRouteImport } from './routes/_store/account/notifications'
+import { Route as StoreAccountReviewsRouteImport } from './routes/_store/account/reviews'
+import { Route as StoreBrowseCollectionRouteImport } from './routes/_store/browse.$collection'
+import { Route as StoreCategorySlugRouteImport } from './routes/_store/category.$slug'
+import { Route as StoreKitchenIdRouteImport } from './routes/_store/kitchen/$id'
+import { Route as StoreOrdersIndexRouteImport } from './routes/_store/orders/index'
+import { Route as StoreOrdersIdRouteImport } from './routes/_store/orders/$id'
+import { Route as CookKitchenIndexRouteImport } from './routes/cook/kitchen/index'
+import { Route as CookKitchenDeliveryRouteImport } from './routes/cook/kitchen/delivery'
+import { Route as CookKitchenHoursRouteImport } from './routes/cook/kitchen/hours'
+import { Route as CookKitchenOrderingRouteImport } from './routes/cook/kitchen/ordering'
+import { Route as CookKitchenPaymentRouteImport } from './routes/cook/kitchen/payment'
+import { Route as CookKitchenPhotosRouteImport } from './routes/cook/kitchen/photos'
+import { Route as CookKitchenPreviewRouteImport } from './routes/cook/kitchen/preview'
+import { Route as CookMenuIndexRouteImport } from './routes/cook/menu/index'
+import { Route as CookMenuDishIdRouteImport } from './routes/cook/menu/$dishId'
+import { Route as CookMenuAvailabilityRouteImport } from './routes/cook/menu/availability'
+import { Route as CookMenuCategoriesRouteImport } from './routes/cook/menu/categories'
+import { Route as CookOrdersIndexRouteImport } from './routes/cook/orders/index'
+import { Route as CookOrdersIdRouteImport } from './routes/cook/orders/$id'
+import { Route as CookSettingsIndexRouteImport } from './routes/cook/settings/index'
+import { Route as CookSettingsFeedbackRouteImport } from './routes/cook/settings/feedback'
+import { Route as CookSettingsHelpRouteImport } from './routes/cook/settings/help'
+import { Route as CookSettingsNotificationsRouteImport } from './routes/cook/settings/notifications'
+import { Route as CookSettingsStatusRouteImport } from './routes/cook/settings/status'
+import { Route as StoreKitchenIdIndexRouteImport } from './routes/_store/kitchen/$id/index'
+import { Route as StoreKitchenIdMenuRouteImport } from './routes/_store/kitchen/$id/menu'
+import { Route as StoreKitchenIdReviewRouteImport } from './routes/_store/kitchen/$id/review'
+import { Route as StoreKitchenIdReviewsRouteImport } from './routes/_store/kitchen/$id/reviews'
+import { Route as StoreKitchenIdDishDishIdRouteImport } from './routes/_store/kitchen/$id/dish/$dishId'
 
-const IndexRoute = IndexRouteImport.update({
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoreRoute = StoreRouteImport.update({
+  id: '/_store',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CookRoute = CookRouteImport.update({
+  id: '/cook',
+  path: '/cook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthSignInRoute = AuthSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignUpRoute = AuthSignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => AuthRoute,
+} as any)
+const StoreIndexRoute = StoreIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => StoreRoute,
 } as any)
-const AboutRoute = AboutRouteImport.update({
+const StoreAboutRoute = StoreAboutRouteImport.update({
   id: '/about',
   path: '/about',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => StoreRoute,
 } as any)
+const StoreCartRoute = StoreCartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreCategoriesRoute = StoreCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreCheckoutRoute = StoreCheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreFeedbackRoute = StoreFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreHelpRoute = StoreHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreHowItWorksRoute = StoreHowItWorksRouteImport.update({
+  id: '/how-it-works',
+  path: '/how-it-works',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreNotificationsRoute = StoreNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreSavedRoute = StoreSavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreSearchRoute = StoreSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => StoreRoute,
+} as any)
+const CookIndexRoute = CookIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookAnalyticsRoute = CookAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookChallengeRoute = CookChallengeRouteImport.update({
+  id: '/challenge',
+  path: '/challenge',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookKitchenRoute = CookKitchenRouteImport.update({
+  id: '/kitchen',
+  path: '/kitchen',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookLeaderboardRoute = CookLeaderboardRouteImport.update({
+  id: '/leaderboard',
+  path: '/leaderboard',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookReviewsRoute = CookReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookSettingsRoute = CookSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => CookRoute,
+} as any)
+const StoreAccountIndexRoute = StoreAccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreAccountDeleteRoute = StoreAccountDeleteRouteImport.update({
+  id: '/account/delete',
+  path: '/account/delete',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreAccountNotificationsRoute =
+  StoreAccountNotificationsRouteImport.update({
+    id: '/account/notifications',
+    path: '/account/notifications',
+    getParentRoute: () => StoreRoute,
+  } as any)
+const StoreAccountReviewsRoute = StoreAccountReviewsRouteImport.update({
+  id: '/account/reviews',
+  path: '/account/reviews',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreBrowseCollectionRoute = StoreBrowseCollectionRouteImport.update({
+  id: '/browse/$collection',
+  path: '/browse/$collection',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreCategorySlugRoute = StoreCategorySlugRouteImport.update({
+  id: '/category/$slug',
+  path: '/category/$slug',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreKitchenIdRoute = StoreKitchenIdRouteImport.update({
+  id: '/kitchen/$id',
+  path: '/kitchen/$id',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreOrdersIndexRoute = StoreOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreOrdersIdRoute = StoreOrdersIdRouteImport.update({
+  id: '/orders/$id',
+  path: '/orders/$id',
+  getParentRoute: () => StoreRoute,
+} as any)
+const CookKitchenIndexRoute = CookKitchenIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CookKitchenRoute,
+} as any)
+const CookKitchenDeliveryRoute = CookKitchenDeliveryRouteImport.update({
+  id: '/delivery',
+  path: '/delivery',
+  getParentRoute: () => CookKitchenRoute,
+} as any)
+const CookKitchenHoursRoute = CookKitchenHoursRouteImport.update({
+  id: '/hours',
+  path: '/hours',
+  getParentRoute: () => CookKitchenRoute,
+} as any)
+const CookKitchenOrderingRoute = CookKitchenOrderingRouteImport.update({
+  id: '/ordering',
+  path: '/ordering',
+  getParentRoute: () => CookKitchenRoute,
+} as any)
+const CookKitchenPaymentRoute = CookKitchenPaymentRouteImport.update({
+  id: '/payment',
+  path: '/payment',
+  getParentRoute: () => CookKitchenRoute,
+} as any)
+const CookKitchenPhotosRoute = CookKitchenPhotosRouteImport.update({
+  id: '/photos',
+  path: '/photos',
+  getParentRoute: () => CookKitchenRoute,
+} as any)
+const CookKitchenPreviewRoute = CookKitchenPreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
+  getParentRoute: () => CookKitchenRoute,
+} as any)
+const CookMenuIndexRoute = CookMenuIndexRouteImport.update({
+  id: '/menu/',
+  path: '/menu/',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookMenuDishIdRoute = CookMenuDishIdRouteImport.update({
+  id: '/menu/$dishId',
+  path: '/menu/$dishId',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookMenuAvailabilityRoute = CookMenuAvailabilityRouteImport.update({
+  id: '/menu/availability',
+  path: '/menu/availability',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookMenuCategoriesRoute = CookMenuCategoriesRouteImport.update({
+  id: '/menu/categories',
+  path: '/menu/categories',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookOrdersIndexRoute = CookOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookOrdersIdRoute = CookOrdersIdRouteImport.update({
+  id: '/orders/$id',
+  path: '/orders/$id',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookSettingsIndexRoute = CookSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CookSettingsRoute,
+} as any)
+const CookSettingsFeedbackRoute = CookSettingsFeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => CookSettingsRoute,
+} as any)
+const CookSettingsHelpRoute = CookSettingsHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => CookSettingsRoute,
+} as any)
+const CookSettingsNotificationsRoute =
+  CookSettingsNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => CookSettingsRoute,
+  } as any)
+const CookSettingsStatusRoute = CookSettingsStatusRouteImport.update({
+  id: '/status',
+  path: '/status',
+  getParentRoute: () => CookSettingsRoute,
+} as any)
+const StoreKitchenIdIndexRoute = StoreKitchenIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StoreKitchenIdRoute,
+} as any)
+const StoreKitchenIdMenuRoute = StoreKitchenIdMenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
+  getParentRoute: () => StoreKitchenIdRoute,
+} as any)
+const StoreKitchenIdReviewRoute = StoreKitchenIdReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => StoreKitchenIdRoute,
+} as any)
+const StoreKitchenIdReviewsRoute = StoreKitchenIdReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => StoreKitchenIdRoute,
+} as any)
+const StoreKitchenIdDishDishIdRoute =
+  StoreKitchenIdDishDishIdRouteImport.update({
+    id: '/dish/$dishId',
+    path: '/dish/$dishId',
+    getParentRoute: () => StoreKitchenIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/about': typeof AboutRoute
+  '/': typeof StoreIndexRoute
+  '/cook': typeof CookRouteWithChildren
+  '/sign-in': typeof AuthSignInRoute
+  '/sign-up': typeof AuthSignUpRoute
+  '/about': typeof StoreAboutRoute
+  '/cart': typeof StoreCartRoute
+  '/categories': typeof StoreCategoriesRoute
+  '/checkout': typeof StoreCheckoutRoute
+  '/feedback': typeof StoreFeedbackRoute
+  '/help': typeof StoreHelpRoute
+  '/how-it-works': typeof StoreHowItWorksRoute
+  '/notifications': typeof StoreNotificationsRoute
+  '/saved': typeof StoreSavedRoute
+  '/search': typeof StoreSearchRoute
+  '/cook/analytics': typeof CookAnalyticsRoute
+  '/cook/challenge': typeof CookChallengeRoute
+  '/cook/kitchen': typeof CookKitchenRouteWithChildren
+  '/cook/leaderboard': typeof CookLeaderboardRoute
+  '/cook/reviews': typeof CookReviewsRoute
+  '/cook/settings': typeof CookSettingsRouteWithChildren
+  '/cook/': typeof CookIndexRoute
+  '/account/delete': typeof StoreAccountDeleteRoute
+  '/account/notifications': typeof StoreAccountNotificationsRoute
+  '/account/reviews': typeof StoreAccountReviewsRoute
+  '/browse/$collection': typeof StoreBrowseCollectionRoute
+  '/category/$slug': typeof StoreCategorySlugRoute
+  '/kitchen/$id': typeof StoreKitchenIdRouteWithChildren
+  '/orders/$id': typeof StoreOrdersIdRoute
+  '/cook/kitchen/delivery': typeof CookKitchenDeliveryRoute
+  '/cook/kitchen/hours': typeof CookKitchenHoursRoute
+  '/cook/kitchen/ordering': typeof CookKitchenOrderingRoute
+  '/cook/kitchen/payment': typeof CookKitchenPaymentRoute
+  '/cook/kitchen/photos': typeof CookKitchenPhotosRoute
+  '/cook/kitchen/preview': typeof CookKitchenPreviewRoute
+  '/cook/menu/$dishId': typeof CookMenuDishIdRoute
+  '/cook/menu/availability': typeof CookMenuAvailabilityRoute
+  '/cook/menu/categories': typeof CookMenuCategoriesRoute
+  '/cook/orders/$id': typeof CookOrdersIdRoute
+  '/cook/settings/feedback': typeof CookSettingsFeedbackRoute
+  '/cook/settings/help': typeof CookSettingsHelpRoute
+  '/cook/settings/notifications': typeof CookSettingsNotificationsRoute
+  '/cook/settings/status': typeof CookSettingsStatusRoute
+  '/account/': typeof StoreAccountIndexRoute
+  '/orders/': typeof StoreOrdersIndexRoute
+  '/cook/kitchen/': typeof CookKitchenIndexRoute
+  '/cook/menu/': typeof CookMenuIndexRoute
+  '/cook/orders/': typeof CookOrdersIndexRoute
+  '/cook/settings/': typeof CookSettingsIndexRoute
+  '/kitchen/$id/menu': typeof StoreKitchenIdMenuRoute
+  '/kitchen/$id/review': typeof StoreKitchenIdReviewRoute
+  '/kitchen/$id/reviews': typeof StoreKitchenIdReviewsRoute
+  '/kitchen/$id/': typeof StoreKitchenIdIndexRoute
+  '/kitchen/$id/dish/$dishId': typeof StoreKitchenIdDishDishIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/about': typeof AboutRoute
+  '/': typeof StoreIndexRoute
+  '/sign-in': typeof AuthSignInRoute
+  '/sign-up': typeof AuthSignUpRoute
+  '/about': typeof StoreAboutRoute
+  '/cart': typeof StoreCartRoute
+  '/categories': typeof StoreCategoriesRoute
+  '/checkout': typeof StoreCheckoutRoute
+  '/feedback': typeof StoreFeedbackRoute
+  '/help': typeof StoreHelpRoute
+  '/how-it-works': typeof StoreHowItWorksRoute
+  '/notifications': typeof StoreNotificationsRoute
+  '/saved': typeof StoreSavedRoute
+  '/search': typeof StoreSearchRoute
+  '/cook/analytics': typeof CookAnalyticsRoute
+  '/cook/challenge': typeof CookChallengeRoute
+  '/cook/leaderboard': typeof CookLeaderboardRoute
+  '/cook/reviews': typeof CookReviewsRoute
+  '/cook': typeof CookIndexRoute
+  '/account/delete': typeof StoreAccountDeleteRoute
+  '/account/notifications': typeof StoreAccountNotificationsRoute
+  '/account/reviews': typeof StoreAccountReviewsRoute
+  '/browse/$collection': typeof StoreBrowseCollectionRoute
+  '/category/$slug': typeof StoreCategorySlugRoute
+  '/orders/$id': typeof StoreOrdersIdRoute
+  '/cook/kitchen/delivery': typeof CookKitchenDeliveryRoute
+  '/cook/kitchen/hours': typeof CookKitchenHoursRoute
+  '/cook/kitchen/ordering': typeof CookKitchenOrderingRoute
+  '/cook/kitchen/payment': typeof CookKitchenPaymentRoute
+  '/cook/kitchen/photos': typeof CookKitchenPhotosRoute
+  '/cook/kitchen/preview': typeof CookKitchenPreviewRoute
+  '/cook/menu/$dishId': typeof CookMenuDishIdRoute
+  '/cook/menu/availability': typeof CookMenuAvailabilityRoute
+  '/cook/menu/categories': typeof CookMenuCategoriesRoute
+  '/cook/orders/$id': typeof CookOrdersIdRoute
+  '/cook/settings/feedback': typeof CookSettingsFeedbackRoute
+  '/cook/settings/help': typeof CookSettingsHelpRoute
+  '/cook/settings/notifications': typeof CookSettingsNotificationsRoute
+  '/cook/settings/status': typeof CookSettingsStatusRoute
+  '/account': typeof StoreAccountIndexRoute
+  '/orders': typeof StoreOrdersIndexRoute
+  '/cook/kitchen': typeof CookKitchenIndexRoute
+  '/cook/menu': typeof CookMenuIndexRoute
+  '/cook/orders': typeof CookOrdersIndexRoute
+  '/cook/settings': typeof CookSettingsIndexRoute
+  '/kitchen/$id/menu': typeof StoreKitchenIdMenuRoute
+  '/kitchen/$id/review': typeof StoreKitchenIdReviewRoute
+  '/kitchen/$id/reviews': typeof StoreKitchenIdReviewsRoute
+  '/kitchen/$id': typeof StoreKitchenIdIndexRoute
+  '/kitchen/$id/dish/$dishId': typeof StoreKitchenIdDishDishIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/about': typeof AboutRoute
+  '/_auth': typeof AuthRouteWithChildren
+  '/_store': typeof StoreRouteWithChildren
+  '/cook': typeof CookRouteWithChildren
+  '/_auth/sign-in': typeof AuthSignInRoute
+  '/_auth/sign-up': typeof AuthSignUpRoute
+  '/_store/about': typeof StoreAboutRoute
+  '/_store/cart': typeof StoreCartRoute
+  '/_store/categories': typeof StoreCategoriesRoute
+  '/_store/checkout': typeof StoreCheckoutRoute
+  '/_store/feedback': typeof StoreFeedbackRoute
+  '/_store/help': typeof StoreHelpRoute
+  '/_store/how-it-works': typeof StoreHowItWorksRoute
+  '/_store/notifications': typeof StoreNotificationsRoute
+  '/_store/saved': typeof StoreSavedRoute
+  '/_store/search': typeof StoreSearchRoute
+  '/cook/analytics': typeof CookAnalyticsRoute
+  '/cook/challenge': typeof CookChallengeRoute
+  '/cook/kitchen': typeof CookKitchenRouteWithChildren
+  '/cook/leaderboard': typeof CookLeaderboardRoute
+  '/cook/reviews': typeof CookReviewsRoute
+  '/cook/settings': typeof CookSettingsRouteWithChildren
+  '/_store/': typeof StoreIndexRoute
+  '/cook/': typeof CookIndexRoute
+  '/_store/account/delete': typeof StoreAccountDeleteRoute
+  '/_store/account/notifications': typeof StoreAccountNotificationsRoute
+  '/_store/account/reviews': typeof StoreAccountReviewsRoute
+  '/_store/browse/$collection': typeof StoreBrowseCollectionRoute
+  '/_store/category/$slug': typeof StoreCategorySlugRoute
+  '/_store/kitchen/$id': typeof StoreKitchenIdRouteWithChildren
+  '/_store/orders/$id': typeof StoreOrdersIdRoute
+  '/cook/kitchen/delivery': typeof CookKitchenDeliveryRoute
+  '/cook/kitchen/hours': typeof CookKitchenHoursRoute
+  '/cook/kitchen/ordering': typeof CookKitchenOrderingRoute
+  '/cook/kitchen/payment': typeof CookKitchenPaymentRoute
+  '/cook/kitchen/photos': typeof CookKitchenPhotosRoute
+  '/cook/kitchen/preview': typeof CookKitchenPreviewRoute
+  '/cook/menu/$dishId': typeof CookMenuDishIdRoute
+  '/cook/menu/availability': typeof CookMenuAvailabilityRoute
+  '/cook/menu/categories': typeof CookMenuCategoriesRoute
+  '/cook/orders/$id': typeof CookOrdersIdRoute
+  '/cook/settings/feedback': typeof CookSettingsFeedbackRoute
+  '/cook/settings/help': typeof CookSettingsHelpRoute
+  '/cook/settings/notifications': typeof CookSettingsNotificationsRoute
+  '/cook/settings/status': typeof CookSettingsStatusRoute
+  '/_store/account/': typeof StoreAccountIndexRoute
+  '/_store/orders/': typeof StoreOrdersIndexRoute
+  '/cook/kitchen/': typeof CookKitchenIndexRoute
+  '/cook/menu/': typeof CookMenuIndexRoute
+  '/cook/orders/': typeof CookOrdersIndexRoute
+  '/cook/settings/': typeof CookSettingsIndexRoute
+  '/_store/kitchen/$id/menu': typeof StoreKitchenIdMenuRoute
+  '/_store/kitchen/$id/review': typeof StoreKitchenIdReviewRoute
+  '/_store/kitchen/$id/reviews': typeof StoreKitchenIdReviewsRoute
+  '/_store/kitchen/$id/': typeof StoreKitchenIdIndexRoute
+  '/_store/kitchen/$id/dish/$dishId': typeof StoreKitchenIdDishDishIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about'
+  fullPaths:
+    | '/'
+    | '/cook'
+    | '/sign-in'
+    | '/sign-up'
+    | '/about'
+    | '/cart'
+    | '/categories'
+    | '/checkout'
+    | '/feedback'
+    | '/help'
+    | '/how-it-works'
+    | '/notifications'
+    | '/saved'
+    | '/search'
+    | '/cook/analytics'
+    | '/cook/challenge'
+    | '/cook/kitchen'
+    | '/cook/leaderboard'
+    | '/cook/reviews'
+    | '/cook/settings'
+    | '/cook/'
+    | '/account/delete'
+    | '/account/notifications'
+    | '/account/reviews'
+    | '/browse/$collection'
+    | '/category/$slug'
+    | '/kitchen/$id'
+    | '/orders/$id'
+    | '/cook/kitchen/delivery'
+    | '/cook/kitchen/hours'
+    | '/cook/kitchen/ordering'
+    | '/cook/kitchen/payment'
+    | '/cook/kitchen/photos'
+    | '/cook/kitchen/preview'
+    | '/cook/menu/$dishId'
+    | '/cook/menu/availability'
+    | '/cook/menu/categories'
+    | '/cook/orders/$id'
+    | '/cook/settings/feedback'
+    | '/cook/settings/help'
+    | '/cook/settings/notifications'
+    | '/cook/settings/status'
+    | '/account/'
+    | '/orders/'
+    | '/cook/kitchen/'
+    | '/cook/menu/'
+    | '/cook/orders/'
+    | '/cook/settings/'
+    | '/kitchen/$id/menu'
+    | '/kitchen/$id/review'
+    | '/kitchen/$id/reviews'
+    | '/kitchen/$id/'
+    | '/kitchen/$id/dish/$dishId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about'
-  id: '__root__' | '/' | '/about'
+  to:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/about'
+    | '/cart'
+    | '/categories'
+    | '/checkout'
+    | '/feedback'
+    | '/help'
+    | '/how-it-works'
+    | '/notifications'
+    | '/saved'
+    | '/search'
+    | '/cook/analytics'
+    | '/cook/challenge'
+    | '/cook/leaderboard'
+    | '/cook/reviews'
+    | '/cook'
+    | '/account/delete'
+    | '/account/notifications'
+    | '/account/reviews'
+    | '/browse/$collection'
+    | '/category/$slug'
+    | '/orders/$id'
+    | '/cook/kitchen/delivery'
+    | '/cook/kitchen/hours'
+    | '/cook/kitchen/ordering'
+    | '/cook/kitchen/payment'
+    | '/cook/kitchen/photos'
+    | '/cook/kitchen/preview'
+    | '/cook/menu/$dishId'
+    | '/cook/menu/availability'
+    | '/cook/menu/categories'
+    | '/cook/orders/$id'
+    | '/cook/settings/feedback'
+    | '/cook/settings/help'
+    | '/cook/settings/notifications'
+    | '/cook/settings/status'
+    | '/account'
+    | '/orders'
+    | '/cook/kitchen'
+    | '/cook/menu'
+    | '/cook/orders'
+    | '/cook/settings'
+    | '/kitchen/$id/menu'
+    | '/kitchen/$id/review'
+    | '/kitchen/$id/reviews'
+    | '/kitchen/$id'
+    | '/kitchen/$id/dish/$dishId'
+  id:
+    | '__root__'
+    | '/_auth'
+    | '/_store'
+    | '/cook'
+    | '/_auth/sign-in'
+    | '/_auth/sign-up'
+    | '/_store/about'
+    | '/_store/cart'
+    | '/_store/categories'
+    | '/_store/checkout'
+    | '/_store/feedback'
+    | '/_store/help'
+    | '/_store/how-it-works'
+    | '/_store/notifications'
+    | '/_store/saved'
+    | '/_store/search'
+    | '/cook/analytics'
+    | '/cook/challenge'
+    | '/cook/kitchen'
+    | '/cook/leaderboard'
+    | '/cook/reviews'
+    | '/cook/settings'
+    | '/_store/'
+    | '/cook/'
+    | '/_store/account/delete'
+    | '/_store/account/notifications'
+    | '/_store/account/reviews'
+    | '/_store/browse/$collection'
+    | '/_store/category/$slug'
+    | '/_store/kitchen/$id'
+    | '/_store/orders/$id'
+    | '/cook/kitchen/delivery'
+    | '/cook/kitchen/hours'
+    | '/cook/kitchen/ordering'
+    | '/cook/kitchen/payment'
+    | '/cook/kitchen/photos'
+    | '/cook/kitchen/preview'
+    | '/cook/menu/$dishId'
+    | '/cook/menu/availability'
+    | '/cook/menu/categories'
+    | '/cook/orders/$id'
+    | '/cook/settings/feedback'
+    | '/cook/settings/help'
+    | '/cook/settings/notifications'
+    | '/cook/settings/status'
+    | '/_store/account/'
+    | '/_store/orders/'
+    | '/cook/kitchen/'
+    | '/cook/menu/'
+    | '/cook/orders/'
+    | '/cook/settings/'
+    | '/_store/kitchen/$id/menu'
+    | '/_store/kitchen/$id/review'
+    | '/_store/kitchen/$id/reviews'
+    | '/_store/kitchen/$id/'
+    | '/_store/kitchen/$id/dish/$dishId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  AboutRoute: typeof AboutRoute
+  AuthRoute: typeof AuthRouteWithChildren
+  StoreRoute: typeof StoreRouteWithChildren
+  CookRoute: typeof CookRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_auth': {
+      id: '/_auth'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/about': {
-      id: '/about'
+    '/_store': {
+      id: '/_store'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof StoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cook': {
+      id: '/cook'
+      path: '/cook'
+      fullPath: '/cook'
+      preLoaderRoute: typeof CookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/sign-in': {
+      id: '/_auth/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof AuthSignInRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-up': {
+      id: '/_auth/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof AuthSignUpRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_store/': {
+      id: '/_store/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof StoreIndexRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/about': {
+      id: '/_store/about'
       path: '/about'
       fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof StoreAboutRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/cart': {
+      id: '/_store/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof StoreCartRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/categories': {
+      id: '/_store/categories'
+      path: '/categories'
+      fullPath: '/categories'
+      preLoaderRoute: typeof StoreCategoriesRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/checkout': {
+      id: '/_store/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof StoreCheckoutRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/feedback': {
+      id: '/_store/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof StoreFeedbackRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/help': {
+      id: '/_store/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof StoreHelpRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/how-it-works': {
+      id: '/_store/how-it-works'
+      path: '/how-it-works'
+      fullPath: '/how-it-works'
+      preLoaderRoute: typeof StoreHowItWorksRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/notifications': {
+      id: '/_store/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof StoreNotificationsRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/saved': {
+      id: '/_store/saved'
+      path: '/saved'
+      fullPath: '/saved'
+      preLoaderRoute: typeof StoreSavedRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/search': {
+      id: '/_store/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof StoreSearchRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/cook/': {
+      id: '/cook/'
+      path: '/'
+      fullPath: '/cook/'
+      preLoaderRoute: typeof CookIndexRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/analytics': {
+      id: '/cook/analytics'
+      path: '/analytics'
+      fullPath: '/cook/analytics'
+      preLoaderRoute: typeof CookAnalyticsRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/challenge': {
+      id: '/cook/challenge'
+      path: '/challenge'
+      fullPath: '/cook/challenge'
+      preLoaderRoute: typeof CookChallengeRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/kitchen': {
+      id: '/cook/kitchen'
+      path: '/kitchen'
+      fullPath: '/cook/kitchen'
+      preLoaderRoute: typeof CookKitchenRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/leaderboard': {
+      id: '/cook/leaderboard'
+      path: '/leaderboard'
+      fullPath: '/cook/leaderboard'
+      preLoaderRoute: typeof CookLeaderboardRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/reviews': {
+      id: '/cook/reviews'
+      path: '/reviews'
+      fullPath: '/cook/reviews'
+      preLoaderRoute: typeof CookReviewsRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/settings': {
+      id: '/cook/settings'
+      path: '/settings'
+      fullPath: '/cook/settings'
+      preLoaderRoute: typeof CookSettingsRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/_store/account/': {
+      id: '/_store/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof StoreAccountIndexRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/account/delete': {
+      id: '/_store/account/delete'
+      path: '/account/delete'
+      fullPath: '/account/delete'
+      preLoaderRoute: typeof StoreAccountDeleteRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/account/notifications': {
+      id: '/_store/account/notifications'
+      path: '/account/notifications'
+      fullPath: '/account/notifications'
+      preLoaderRoute: typeof StoreAccountNotificationsRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/account/reviews': {
+      id: '/_store/account/reviews'
+      path: '/account/reviews'
+      fullPath: '/account/reviews'
+      preLoaderRoute: typeof StoreAccountReviewsRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/browse/$collection': {
+      id: '/_store/browse/$collection'
+      path: '/browse/$collection'
+      fullPath: '/browse/$collection'
+      preLoaderRoute: typeof StoreBrowseCollectionRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/category/$slug': {
+      id: '/_store/category/$slug'
+      path: '/category/$slug'
+      fullPath: '/category/$slug'
+      preLoaderRoute: typeof StoreCategorySlugRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/kitchen/$id': {
+      id: '/_store/kitchen/$id'
+      path: '/kitchen/$id'
+      fullPath: '/kitchen/$id'
+      preLoaderRoute: typeof StoreKitchenIdRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/orders/': {
+      id: '/_store/orders/'
+      path: '/orders'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof StoreOrdersIndexRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/orders/$id': {
+      id: '/_store/orders/$id'
+      path: '/orders/$id'
+      fullPath: '/orders/$id'
+      preLoaderRoute: typeof StoreOrdersIdRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/cook/kitchen/': {
+      id: '/cook/kitchen/'
+      path: '/'
+      fullPath: '/cook/kitchen/'
+      preLoaderRoute: typeof CookKitchenIndexRouteImport
+      parentRoute: typeof CookKitchenRoute
+    }
+    '/cook/kitchen/delivery': {
+      id: '/cook/kitchen/delivery'
+      path: '/delivery'
+      fullPath: '/cook/kitchen/delivery'
+      preLoaderRoute: typeof CookKitchenDeliveryRouteImport
+      parentRoute: typeof CookKitchenRoute
+    }
+    '/cook/kitchen/hours': {
+      id: '/cook/kitchen/hours'
+      path: '/hours'
+      fullPath: '/cook/kitchen/hours'
+      preLoaderRoute: typeof CookKitchenHoursRouteImport
+      parentRoute: typeof CookKitchenRoute
+    }
+    '/cook/kitchen/ordering': {
+      id: '/cook/kitchen/ordering'
+      path: '/ordering'
+      fullPath: '/cook/kitchen/ordering'
+      preLoaderRoute: typeof CookKitchenOrderingRouteImport
+      parentRoute: typeof CookKitchenRoute
+    }
+    '/cook/kitchen/payment': {
+      id: '/cook/kitchen/payment'
+      path: '/payment'
+      fullPath: '/cook/kitchen/payment'
+      preLoaderRoute: typeof CookKitchenPaymentRouteImport
+      parentRoute: typeof CookKitchenRoute
+    }
+    '/cook/kitchen/photos': {
+      id: '/cook/kitchen/photos'
+      path: '/photos'
+      fullPath: '/cook/kitchen/photos'
+      preLoaderRoute: typeof CookKitchenPhotosRouteImport
+      parentRoute: typeof CookKitchenRoute
+    }
+    '/cook/kitchen/preview': {
+      id: '/cook/kitchen/preview'
+      path: '/preview'
+      fullPath: '/cook/kitchen/preview'
+      preLoaderRoute: typeof CookKitchenPreviewRouteImport
+      parentRoute: typeof CookKitchenRoute
+    }
+    '/cook/menu/': {
+      id: '/cook/menu/'
+      path: '/menu'
+      fullPath: '/cook/menu/'
+      preLoaderRoute: typeof CookMenuIndexRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/menu/$dishId': {
+      id: '/cook/menu/$dishId'
+      path: '/menu/$dishId'
+      fullPath: '/cook/menu/$dishId'
+      preLoaderRoute: typeof CookMenuDishIdRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/menu/availability': {
+      id: '/cook/menu/availability'
+      path: '/menu/availability'
+      fullPath: '/cook/menu/availability'
+      preLoaderRoute: typeof CookMenuAvailabilityRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/menu/categories': {
+      id: '/cook/menu/categories'
+      path: '/menu/categories'
+      fullPath: '/cook/menu/categories'
+      preLoaderRoute: typeof CookMenuCategoriesRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/orders/': {
+      id: '/cook/orders/'
+      path: '/orders'
+      fullPath: '/cook/orders/'
+      preLoaderRoute: typeof CookOrdersIndexRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/orders/$id': {
+      id: '/cook/orders/$id'
+      path: '/orders/$id'
+      fullPath: '/cook/orders/$id'
+      preLoaderRoute: typeof CookOrdersIdRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/settings/': {
+      id: '/cook/settings/'
+      path: '/'
+      fullPath: '/cook/settings/'
+      preLoaderRoute: typeof CookSettingsIndexRouteImport
+      parentRoute: typeof CookSettingsRoute
+    }
+    '/cook/settings/feedback': {
+      id: '/cook/settings/feedback'
+      path: '/feedback'
+      fullPath: '/cook/settings/feedback'
+      preLoaderRoute: typeof CookSettingsFeedbackRouteImport
+      parentRoute: typeof CookSettingsRoute
+    }
+    '/cook/settings/help': {
+      id: '/cook/settings/help'
+      path: '/help'
+      fullPath: '/cook/settings/help'
+      preLoaderRoute: typeof CookSettingsHelpRouteImport
+      parentRoute: typeof CookSettingsRoute
+    }
+    '/cook/settings/notifications': {
+      id: '/cook/settings/notifications'
+      path: '/notifications'
+      fullPath: '/cook/settings/notifications'
+      preLoaderRoute: typeof CookSettingsNotificationsRouteImport
+      parentRoute: typeof CookSettingsRoute
+    }
+    '/cook/settings/status': {
+      id: '/cook/settings/status'
+      path: '/status'
+      fullPath: '/cook/settings/status'
+      preLoaderRoute: typeof CookSettingsStatusRouteImport
+      parentRoute: typeof CookSettingsRoute
+    }
+    '/_store/kitchen/$id/': {
+      id: '/_store/kitchen/$id/'
+      path: '/'
+      fullPath: '/kitchen/$id/'
+      preLoaderRoute: typeof StoreKitchenIdIndexRouteImport
+      parentRoute: typeof StoreKitchenIdRoute
+    }
+    '/_store/kitchen/$id/menu': {
+      id: '/_store/kitchen/$id/menu'
+      path: '/menu'
+      fullPath: '/kitchen/$id/menu'
+      preLoaderRoute: typeof StoreKitchenIdMenuRouteImport
+      parentRoute: typeof StoreKitchenIdRoute
+    }
+    '/_store/kitchen/$id/review': {
+      id: '/_store/kitchen/$id/review'
+      path: '/review'
+      fullPath: '/kitchen/$id/review'
+      preLoaderRoute: typeof StoreKitchenIdReviewRouteImport
+      parentRoute: typeof StoreKitchenIdRoute
+    }
+    '/_store/kitchen/$id/reviews': {
+      id: '/_store/kitchen/$id/reviews'
+      path: '/reviews'
+      fullPath: '/kitchen/$id/reviews'
+      preLoaderRoute: typeof StoreKitchenIdReviewsRouteImport
+      parentRoute: typeof StoreKitchenIdRoute
+    }
+    '/_store/kitchen/$id/dish/$dishId': {
+      id: '/_store/kitchen/$id/dish/$dishId'
+      path: '/dish/$dishId'
+      fullPath: '/kitchen/$id/dish/$dishId'
+      preLoaderRoute: typeof StoreKitchenIdDishDishIdRouteImport
+      parentRoute: typeof StoreKitchenIdRoute
     }
   }
 }
 
+interface AuthRouteChildren {
+  AuthSignInRoute: typeof AuthSignInRoute
+  AuthSignUpRoute: typeof AuthSignUpRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthSignInRoute: AuthSignInRoute,
+  AuthSignUpRoute: AuthSignUpRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
+interface StoreKitchenIdRouteChildren {
+  StoreKitchenIdMenuRoute: typeof StoreKitchenIdMenuRoute
+  StoreKitchenIdReviewRoute: typeof StoreKitchenIdReviewRoute
+  StoreKitchenIdReviewsRoute: typeof StoreKitchenIdReviewsRoute
+  StoreKitchenIdIndexRoute: typeof StoreKitchenIdIndexRoute
+  StoreKitchenIdDishDishIdRoute: typeof StoreKitchenIdDishDishIdRoute
+}
+
+const StoreKitchenIdRouteChildren: StoreKitchenIdRouteChildren = {
+  StoreKitchenIdMenuRoute: StoreKitchenIdMenuRoute,
+  StoreKitchenIdReviewRoute: StoreKitchenIdReviewRoute,
+  StoreKitchenIdReviewsRoute: StoreKitchenIdReviewsRoute,
+  StoreKitchenIdIndexRoute: StoreKitchenIdIndexRoute,
+  StoreKitchenIdDishDishIdRoute: StoreKitchenIdDishDishIdRoute,
+}
+
+const StoreKitchenIdRouteWithChildren = StoreKitchenIdRoute._addFileChildren(
+  StoreKitchenIdRouteChildren,
+)
+
+interface StoreRouteChildren {
+  StoreAboutRoute: typeof StoreAboutRoute
+  StoreCartRoute: typeof StoreCartRoute
+  StoreCategoriesRoute: typeof StoreCategoriesRoute
+  StoreCheckoutRoute: typeof StoreCheckoutRoute
+  StoreFeedbackRoute: typeof StoreFeedbackRoute
+  StoreHelpRoute: typeof StoreHelpRoute
+  StoreHowItWorksRoute: typeof StoreHowItWorksRoute
+  StoreNotificationsRoute: typeof StoreNotificationsRoute
+  StoreSavedRoute: typeof StoreSavedRoute
+  StoreSearchRoute: typeof StoreSearchRoute
+  StoreIndexRoute: typeof StoreIndexRoute
+  StoreAccountDeleteRoute: typeof StoreAccountDeleteRoute
+  StoreAccountNotificationsRoute: typeof StoreAccountNotificationsRoute
+  StoreAccountReviewsRoute: typeof StoreAccountReviewsRoute
+  StoreBrowseCollectionRoute: typeof StoreBrowseCollectionRoute
+  StoreCategorySlugRoute: typeof StoreCategorySlugRoute
+  StoreKitchenIdRoute: typeof StoreKitchenIdRouteWithChildren
+  StoreOrdersIdRoute: typeof StoreOrdersIdRoute
+  StoreAccountIndexRoute: typeof StoreAccountIndexRoute
+  StoreOrdersIndexRoute: typeof StoreOrdersIndexRoute
+}
+
+const StoreRouteChildren: StoreRouteChildren = {
+  StoreAboutRoute: StoreAboutRoute,
+  StoreCartRoute: StoreCartRoute,
+  StoreCategoriesRoute: StoreCategoriesRoute,
+  StoreCheckoutRoute: StoreCheckoutRoute,
+  StoreFeedbackRoute: StoreFeedbackRoute,
+  StoreHelpRoute: StoreHelpRoute,
+  StoreHowItWorksRoute: StoreHowItWorksRoute,
+  StoreNotificationsRoute: StoreNotificationsRoute,
+  StoreSavedRoute: StoreSavedRoute,
+  StoreSearchRoute: StoreSearchRoute,
+  StoreIndexRoute: StoreIndexRoute,
+  StoreAccountDeleteRoute: StoreAccountDeleteRoute,
+  StoreAccountNotificationsRoute: StoreAccountNotificationsRoute,
+  StoreAccountReviewsRoute: StoreAccountReviewsRoute,
+  StoreBrowseCollectionRoute: StoreBrowseCollectionRoute,
+  StoreCategorySlugRoute: StoreCategorySlugRoute,
+  StoreKitchenIdRoute: StoreKitchenIdRouteWithChildren,
+  StoreOrdersIdRoute: StoreOrdersIdRoute,
+  StoreAccountIndexRoute: StoreAccountIndexRoute,
+  StoreOrdersIndexRoute: StoreOrdersIndexRoute,
+}
+
+const StoreRouteWithChildren = StoreRoute._addFileChildren(StoreRouteChildren)
+
+interface CookKitchenRouteChildren {
+  CookKitchenDeliveryRoute: typeof CookKitchenDeliveryRoute
+  CookKitchenHoursRoute: typeof CookKitchenHoursRoute
+  CookKitchenOrderingRoute: typeof CookKitchenOrderingRoute
+  CookKitchenPaymentRoute: typeof CookKitchenPaymentRoute
+  CookKitchenPhotosRoute: typeof CookKitchenPhotosRoute
+  CookKitchenPreviewRoute: typeof CookKitchenPreviewRoute
+  CookKitchenIndexRoute: typeof CookKitchenIndexRoute
+}
+
+const CookKitchenRouteChildren: CookKitchenRouteChildren = {
+  CookKitchenDeliveryRoute: CookKitchenDeliveryRoute,
+  CookKitchenHoursRoute: CookKitchenHoursRoute,
+  CookKitchenOrderingRoute: CookKitchenOrderingRoute,
+  CookKitchenPaymentRoute: CookKitchenPaymentRoute,
+  CookKitchenPhotosRoute: CookKitchenPhotosRoute,
+  CookKitchenPreviewRoute: CookKitchenPreviewRoute,
+  CookKitchenIndexRoute: CookKitchenIndexRoute,
+}
+
+const CookKitchenRouteWithChildren = CookKitchenRoute._addFileChildren(
+  CookKitchenRouteChildren,
+)
+
+interface CookSettingsRouteChildren {
+  CookSettingsFeedbackRoute: typeof CookSettingsFeedbackRoute
+  CookSettingsHelpRoute: typeof CookSettingsHelpRoute
+  CookSettingsNotificationsRoute: typeof CookSettingsNotificationsRoute
+  CookSettingsStatusRoute: typeof CookSettingsStatusRoute
+  CookSettingsIndexRoute: typeof CookSettingsIndexRoute
+}
+
+const CookSettingsRouteChildren: CookSettingsRouteChildren = {
+  CookSettingsFeedbackRoute: CookSettingsFeedbackRoute,
+  CookSettingsHelpRoute: CookSettingsHelpRoute,
+  CookSettingsNotificationsRoute: CookSettingsNotificationsRoute,
+  CookSettingsStatusRoute: CookSettingsStatusRoute,
+  CookSettingsIndexRoute: CookSettingsIndexRoute,
+}
+
+const CookSettingsRouteWithChildren = CookSettingsRoute._addFileChildren(
+  CookSettingsRouteChildren,
+)
+
+interface CookRouteChildren {
+  CookAnalyticsRoute: typeof CookAnalyticsRoute
+  CookChallengeRoute: typeof CookChallengeRoute
+  CookKitchenRoute: typeof CookKitchenRouteWithChildren
+  CookLeaderboardRoute: typeof CookLeaderboardRoute
+  CookReviewsRoute: typeof CookReviewsRoute
+  CookSettingsRoute: typeof CookSettingsRouteWithChildren
+  CookIndexRoute: typeof CookIndexRoute
+  CookMenuDishIdRoute: typeof CookMenuDishIdRoute
+  CookMenuAvailabilityRoute: typeof CookMenuAvailabilityRoute
+  CookMenuCategoriesRoute: typeof CookMenuCategoriesRoute
+  CookOrdersIdRoute: typeof CookOrdersIdRoute
+  CookMenuIndexRoute: typeof CookMenuIndexRoute
+  CookOrdersIndexRoute: typeof CookOrdersIndexRoute
+}
+
+const CookRouteChildren: CookRouteChildren = {
+  CookAnalyticsRoute: CookAnalyticsRoute,
+  CookChallengeRoute: CookChallengeRoute,
+  CookKitchenRoute: CookKitchenRouteWithChildren,
+  CookLeaderboardRoute: CookLeaderboardRoute,
+  CookReviewsRoute: CookReviewsRoute,
+  CookSettingsRoute: CookSettingsRouteWithChildren,
+  CookIndexRoute: CookIndexRoute,
+  CookMenuDishIdRoute: CookMenuDishIdRoute,
+  CookMenuAvailabilityRoute: CookMenuAvailabilityRoute,
+  CookMenuCategoriesRoute: CookMenuCategoriesRoute,
+  CookOrdersIdRoute: CookOrdersIdRoute,
+  CookMenuIndexRoute: CookMenuIndexRoute,
+  CookOrdersIndexRoute: CookOrdersIndexRoute,
+}
+
+const CookRouteWithChildren = CookRoute._addFileChildren(CookRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AboutRoute: AboutRoute,
+  AuthRoute: AuthRouteWithChildren,
+  StoreRoute: StoreRouteWithChildren,
+  CookRoute: CookRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

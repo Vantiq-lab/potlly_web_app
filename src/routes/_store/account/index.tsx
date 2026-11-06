@@ -1,0 +1,72 @@
+import { Link, createFileRoute } from '@tanstack/react-router'
+import {
+  BellIcon,
+  CaretRightIcon,
+  ChatCircleTextIcon,
+  HeartIcon,
+  QuestionIcon,
+  ReceiptIcon,
+  TrashIcon,
+} from '@phosphor-icons/react'
+import { PageHeader } from '#/components/ui/PageHeader'
+import { Card } from '#/components/ui/Card'
+import { Button } from '#/components/ui/Button'
+import { SelectField, TextField } from '#/components/ui/Field'
+import { AREAS, DEFAULT_AREA, areaLabel } from '#/lib/catalog-constants'
+
+export const Route = createFileRoute('/_store/account/')({
+  component: Account,
+})
+
+const LINKS = [
+  { to: '/orders', label: 'Your orders', icon: ReceiptIcon },
+  { to: '/saved', label: 'Saved kitchens and dishes', icon: HeartIcon },
+  { to: '/account/reviews', label: 'Your reviews', icon: ChatCircleTextIcon },
+  { to: '/account/notifications', label: 'Email and news', icon: BellIcon },
+  { to: '/help', label: 'Help', icon: QuestionIcon },
+  { to: '/account/delete', label: 'Delete account', icon: TrashIcon },
+] as const
+
+// TODO(auth+data): R/W profiles (full_name, phone). Area is stored locally on this device.
+function Account() {
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageHeader
+        title="Account"
+        description="Your details are shared with a kitchen only when you place an order."
+      />
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_260px]">
+        <Card className="flex flex-col gap-4 p-5">
+          <TextField label="Full name" defaultValue="Chidinma Okeke" />
+          <TextField label="Phone" type="tel" defaultValue="(647) 555-0142" />
+          <SelectField
+            label="Your city"
+            defaultValue={areaLabel(DEFAULT_AREA)}
+            hint="We show kitchens that deliver here."
+          >
+            {AREAS.map((a) => (
+              <option key={a.id}>{areaLabel(a)}</option>
+            ))}
+          </SelectField>
+          <div className="flex gap-2">
+            <Button>Save</Button>
+            <Button variant="secondary">Sign out</Button>
+          </div>
+        </Card>
+        <Card className="h-fit divide-y divide-line">
+          {LINKS.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="flex items-center gap-3 px-4 py-3 text-sm text-fg hover:bg-surface-hover"
+            >
+              <Icon size={17} className="text-fg-muted" />
+              <span className="flex-1">{label}</span>
+              <CaretRightIcon size={12} className="text-fg-subtle" />
+            </Link>
+          ))}
+        </Card>
+      </div>
+    </div>
+  )
+}
