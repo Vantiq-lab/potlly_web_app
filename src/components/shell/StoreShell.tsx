@@ -11,6 +11,7 @@ import {
   UserCircleIcon,
 } from '@phosphor-icons/react'
 import { Logo } from './Logo'
+import { CartSwitchDialog } from '../store/CartSwitchDialog'
 import ThemeToggle from '../ThemeToggle'
 import { useCart } from '#/lib/cart'
 import { DEFAULT_AREA, areaLabel } from '#/lib/catalog-constants'
@@ -27,6 +28,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <StoreFooter />
+      <CartSwitchDialog />
     </div>
   )
 }

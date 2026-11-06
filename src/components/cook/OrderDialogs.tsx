@@ -4,7 +4,11 @@ import { Modal } from '../ui/Modal'
 import { TextArea, TextField } from '../ui/Field'
 import { formatTime } from '../domain'
 import { cx } from '#/lib/cx'
-import { centsFromInput, formatFeeRange, sanitizePriceInput } from '#/lib/format'
+import {
+  centsFromInput,
+  formatFeeRange,
+  sanitizePriceInput,
+} from '#/lib/format'
 import type { Order } from '#/lib/mock'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -102,8 +106,7 @@ export function AcceptDialog({
             onClick={() =>
               order &&
               onConfirm(order, {
-                readyBy:
-                  asap && readyDate ? readyDate.toISOString() : null,
+                readyBy: asap && readyDate ? readyDate.toISOString() : null,
                 finalFee: range ? (feeCents ?? null) : null,
               })
             }

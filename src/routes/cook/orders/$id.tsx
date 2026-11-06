@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import {
   ArrowLeftIcon,
@@ -17,7 +18,9 @@ import {
   timingLabel,
 } from '#/components/OrderDetail'
 import { NEXT_STATUS } from '#/components/cook/OrderBoard'
+import { AcceptDialog, ReasonDialog } from '#/components/cook/OrderDialogs'
 import { kitchenOrders } from '#/lib/mock'
+import type { Order } from '#/lib/mock'
 
 export const Route = createFileRoute('/cook/orders/$id')({
   loader: ({ params }) => {
@@ -30,8 +33,14 @@ export const Route = createFileRoute('/cook/orders/$id')({
 
 // TODO(data): same RPCs as the board; read orders + order_items for this id.
 function CookOrderDetail() {
-  const order = Route.useLoaderData()
+  // Local copy so the actions visibly work before the RPCs are wired.
+  const loaded: Order = Route.useLoaderData()
+  const [order, setOrder] = useState<Order>(loaded)
+  const [dialog, setDialog] = useState<'accept' | 'decline' | 'cancel' | null>(
+    null,
+  )
   const next = NEXT_STATUS[order.status]
+  const close = () => setDialog(null)
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -60,15 +69,26 @@ function CookOrderDetail() {
             </Button>
             {order.status === 'requested' ? (
               <>
-                <Button variant="secondary" icon={<XIcon size={15} />}>
+                <Button
+                  variant="secondary"
+                  icon={<XIcon size={15} />}
+                  onClick={() => setDialog('decline')}
+                >
                   Decline
                 </Button>
-                <Button icon={<CheckIcon size={15} weight="bold" />}>
+                <Button
+                  icon={<CheckIcon size={15} weight="bold" />}
+                  onClick={() => setDialog('accept')}
+                >
                   Accept
                 </Button>
               </>
             ) : null}
-            {next ? <Button>Move to {next}</Button> : null}
+            {next ? (
+              <Button onClick={() => setOrder({ ...order, status: next })}>
+                Move to {next}
+              </Button>
+            ) : null}
           </div>
         }
       />
@@ -131,7 +151,11 @@ function CookOrderDetail() {
               ]}
             />
             {!order.paid && order.status !== 'requested' ? (
-              <Button variant="secondary" className="mt-3 w-full print:hidden">
+              <Button
+                variant="secondary"
+                className="mt-3 w-full print:hidden"
+                onClick={() => setOrder({ ...order, paid: true })}
+              >
                 Mark as paid
               </Button>
             ) : null}
@@ -140,12 +164,42 @@ function CookOrderDetail() {
           order.status !== 'declined' &&
           order.status !== 'cancelled' &&
           order.status !== 'requested' ? (
-            <Button variant="danger" className="print:hidden">
+            <Button
+              variant="danger"
+              className="print:hidden"
+              onClick={() => setDialog('cancel')}
+            >
               Cancel order
             </Button>
           ) : null}
         </div>
       </div>
+
+      <AcceptDialog
+        order={dialog === 'accept' ? order : null}
+        onClose={close}
+        onConfirm={(o, { readyBy, finalFee }) => {
+          setOrder({
+            ...o,
+            status: 'accepted',
+            readyBy: readyBy ?? o.scheduledFor,
+            deliveryFee: finalFee ?? o.deliveryFee,
+          })
+          close()
+        }}
+      />
+      <ReasonDialog
+        mode={dialog === 'cancel' ? 'cancel' : 'decline'}
+        order={dialog === 'decline' || dialog === 'cancel' ? order : null}
+        onClose={close}
+        onConfirm={(o) => {
+          setOrder({
+            ...o,
+            status: dialog === 'cancel' ? 'cancelled' : 'declined',
+          })
+          close()
+        }}
+      />
     </div>
   )
 }

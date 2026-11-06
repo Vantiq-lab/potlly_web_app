@@ -28,7 +28,12 @@ interface CartState {
 interface CartApi extends CartState {
   count: number
   subtotal: number
+  /** Adds to the cart; a dish from another kitchen waits in `pendingSwitch` for confirmation. */
   add: (dish: Dish, quantity?: number) => void
+  /** Set when the customer tried to add a dish from a different kitchen. */
+  pendingSwitch: { dish: Dish; quantity: number } | null
+  confirmSwitch: () => void
+  cancelSwitch: () => void
   setQuantity: (dishId: string, quantity: number) => void
   clear: () => void
 }
@@ -40,6 +45,10 @@ const CartContext = createContext<CartApi | null>(null)
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<CartState>(empty)
+  const [pendingSwitch, setPendingSwitch] = useState<{
+    dish: Dish
+    quantity: number
+  } | null>(null)
 
   useEffect(() => {
     try {
@@ -59,12 +68,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const add = useCallback(
-    (dish: Dish, quantity = 1) => {
-      const base =
-        state.kitchenId === dish.kitchenId
-          ? state
-          : { kitchenId: dish.kitchenId, lines: [] }
+  /** Adds to `base`, which is the current cart or an empty one when switching kitchens. */
+  const addTo = useCallback(
+    (base: CartState, dish: Dish, quantity: number) => {
       const existing = base.lines.find((l) => l.dishId === dish.id)
       const lines = existing
         ? base.lines.map((l) =>
@@ -83,8 +89,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
           ]
       persist({ kitchenId: dish.kitchenId, lines })
     },
-    [state, persist],
+    [persist],
   )
+
+  // Mobile cart-store rule: one kitchen per cart; switching asks before clearing.
+  const add = useCallback(
+    (dish: Dish, quantity = 1) => {
+      if (state.lines.length && state.kitchenId !== dish.kitchenId) {
+        setPendingSwitch({ dish, quantity })
+        return
+      }
+      addTo(state.kitchenId === dish.kitchenId ? state : empty, dish, quantity)
+    },
+    [state, addTo],
+  )
+
+  const confirmSwitch = useCallback(() => {
+    if (pendingSwitch) {
+      addTo(empty, pendingSwitch.dish, pendingSwitch.quantity)
+    }
+    setPendingSwitch(null)
+  }, [pendingSwitch, addTo])
+
+  const cancelSwitch = useCallback(() => setPendingSwitch(null), [])
 
   const setQuantity = useCallback(
     (dishId: string, quantity: number) => {
@@ -104,10 +131,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
       count: state.lines.reduce((n, l) => n + l.quantity, 0),
       subtotal: state.lines.reduce((n, l) => n + l.quantity * l.unitPrice, 0),
       add,
+      pendingSwitch,
+      confirmSwitch,
+      cancelSwitch,
       setQuantity,
       clear,
     }),
-    [state, add, setQuantity, clear],
+    [
+      state,
+      add,
+      pendingSwitch,
+      confirmSwitch,
+      cancelSwitch,
+      setQuantity,
+      clear,
+    ],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

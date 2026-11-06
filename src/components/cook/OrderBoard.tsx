@@ -13,11 +13,10 @@ import {
 } from '@phosphor-icons/react'
 import { Badge, CountPill } from '../ui/Badge'
 import { Button, IconButton } from '../ui/Button'
-import { Modal } from '../ui/Modal'
-import { TextField } from '../ui/Field'
 import { STATUS_META, formatTime } from '../domain'
+import { AcceptDialog, ReasonDialog } from './OrderDialogs'
 import { cx } from '#/lib/cx'
-import { centsFromInput, formatFeeRange, formatPrice } from '#/lib/format'
+import { formatPrice } from '#/lib/format'
 import { orderSubtotal, orderTotal } from '#/lib/mock'
 import type { Order, OrderStatus } from '#/lib/mock'
 
@@ -70,6 +69,7 @@ export function OrderBoardPreview({ orders }: { orders: Order[] }) {
 export function OrderBoard({ initial }: { initial: Order[] }) {
   const [orders, setOrders] = useState(initial)
   const [accepting, setAccepting] = useState<Order | null>(null)
+  const [declining, setDeclining] = useState<Order | null>(null)
 
   const update = (id: string, patch: Partial<Order>) =>
     setOrders((list) => list.map((o) => (o.id === id ? { ...o, ...patch } : o)))
@@ -86,7 +86,7 @@ export function OrderBoard({ initial }: { initial: Order[] }) {
       setAccepting(o)
     } else if (o.status === 'requested' && e.key.toLowerCase() === 'd') {
       e.preventDefault()
-      update(o.id, { status: 'declined' })
+      setDeclining(o)
     } else if (e.key === 'ArrowRight' && NEXT_STATUS[o.status]) {
       e.preventDefault()
       advance(o)
@@ -116,7 +116,7 @@ export function OrderBoard({ initial }: { initial: Order[] }) {
                           size="sm"
                           variant="secondary"
                           icon={<XIcon size={13} weight="bold" />}
-                          onClick={() => update(o.id, { status: 'declined' })}
+                          onClick={() => setDeclining(o)}
                         >
                           Decline
                         </Button>
@@ -167,13 +167,22 @@ export function OrderBoard({ initial }: { initial: Order[] }) {
       <AcceptDialog
         order={accepting}
         onClose={() => setAccepting(null)}
-        onConfirm={(o, readyBy, finalFee) => {
+        onConfirm={(o, { readyBy, finalFee }) => {
           update(o.id, {
             status: 'accepted',
-            readyBy,
+            readyBy: readyBy ?? o.scheduledFor,
             deliveryFee: finalFee ?? o.deliveryFee,
           })
           setAccepting(null)
+        }}
+      />
+      <ReasonDialog
+        mode="decline"
+        order={declining}
+        onClose={() => setDeclining(null)}
+        onConfirm={(o) => {
+          update(o.id, { status: 'declined' })
+          setDeclining(null)
         }}
       />
     </>
@@ -321,85 +330,5 @@ export function OrderCard({
 
       {actions ? <div className="mt-3 flex gap-2">{actions}</div> : null}
     </article>
-  )
-}
-
-function AcceptDialog({
-  order,
-  onClose,
-  onConfirm,
-}: {
-  order: Order | null
-  onClose: () => void
-  onConfirm: (order: Order, readyBy: string, finalFee?: number) => void
-}) {
-  const [readyTime, setReadyTime] = useState('18:00')
-  const [fee, setFee] = useState('')
-  // A ranged fee (delivery_fee_max set) needs a final fee inside the range on accept.
-  const range =
-    order?.deliveryFeeMax !== undefined
-      ? { min: order.deliveryFee, max: order.deliveryFeeMax }
-      : null
-  const ranged = range !== null
-  const feeCents = centsFromInput(fee)
-  const feeError =
-    range && fee !== ''
-      ? feeCents === undefined || feeCents < range.min || feeCents > range.max
-        ? `Enter an amount between ${formatFeeRange(range.min, range.max)}`
-        : undefined
-      : undefined
-  const canConfirm = !ranged || (fee !== '' && !feeError)
-
-  return (
-    <Modal
-      open={!!order}
-      onClose={onClose}
-      title={order ? `Accept ${order.code}` : 'Accept order'}
-      description={
-        order
-          ? `${order.customer} will be told when to expect it. You can still cancel later.`
-          : undefined
-      }
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Not yet
-          </Button>
-          <Button
-            disabled={!canConfirm}
-            onClick={() =>
-              order &&
-              onConfirm(
-                order,
-                `2026-11-06T${readyTime}:00`,
-                ranged ? feeCents : undefined,
-              )
-            }
-          >
-            Accept order
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <TextField
-          label="Ready by"
-          type="time"
-          value={readyTime}
-          onChange={(e) => setReadyTime(e.target.value)}
-        />
-        {range ? (
-          <TextField
-            label="Final delivery fee"
-            inputMode="decimal"
-            placeholder={(range.min / 100).toFixed(2)}
-            value={fee}
-            onChange={(e) => setFee(e.target.value)}
-            error={feeError}
-            hint={`The customer saw ${formatFeeRange(range.min, range.max)}. Required for a fee range.`}
-          />
-        ) : null}
-      </div>
-    </Modal>
   )
 }
