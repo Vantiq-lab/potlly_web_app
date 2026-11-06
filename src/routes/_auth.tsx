@@ -20,10 +20,8 @@ function AuthLayout() {
           aria-hidden
           className="absolute inset-0 -z-10 bg-linear-to-t from-promo via-promo/70 to-promo/40"
         />
-        <Link to="/" className="text-white">
-          <span className="font-display text-xl font-semibold tracking-tight">
-            Potlly
-          </span>
+        <Link to="/" className="self-start">
+          <Logo className="text-white!" />
         </Link>
         <div className="mt-auto max-w-md">
           <p className="font-display text-4xl leading-tight font-semibold tracking-tight">

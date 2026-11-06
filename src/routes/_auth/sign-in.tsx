@@ -74,6 +74,12 @@ function SignIn() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <Link
+          to="/forgot-password"
+          className="-mt-1 self-end text-sm font-medium text-brand"
+        >
+          Forgot password?
+        </Link>
         <Button type="submit" className="h-11" disabled={busy}>
           {busy ? 'Signing in...' : 'Sign in'}
         </Button>

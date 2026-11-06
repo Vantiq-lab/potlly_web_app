@@ -46,3 +46,25 @@ export async function signOut() {
   const { error } = await getSupabaseBrowserClient().auth.signOut()
   if (error) throw error
 }
+
+/**
+ * Sends a password reset email. Supabase answers the same way for unknown
+ * emails, so callers should show one neutral message whatever happens.
+ * The redirect URL must be in Supabase Auth > URL Configuration > Redirect URLs,
+ * or Supabase falls back to the shared Site URL (the mobile app).
+ */
+export async function requestPasswordReset(email: string) {
+  const { error } = await getSupabaseBrowserClient().auth.resetPasswordForEmail(
+    email.trim(),
+    { redirectTo: `${window.location.origin}/reset-password` },
+  )
+  if (error) throw error
+}
+
+/** Sets a new password for the signed-in (recovery) session. */
+export async function updatePassword(password: string) {
+  const { error } = await getSupabaseBrowserClient().auth.updateUser({
+    password,
+  })
+  if (error) throw error
+}
