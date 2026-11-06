@@ -42,6 +42,13 @@ TanStack Start (React 19, SSR) app scaffolded with `create-tsrouter-app` (see `.
   - Auth actions are in `src/lib/auth.ts`, mirroring mobile. Call `router.invalidate()` after any of them.
   - The web app owns email links (mobile handles none). Sign-up confirmations land on `/auth/callback` (`?code=` or `?token_hash=&type=`), and password resets land on `/reset-password`. Both need the origin on Supabase's Redirect URLs allow-list (Dashboard → Authentication → URL Configuration), or Supabase falls back to the Site URL.
   - Keep `/kitchen/$id` stable: mobile's Android App Links claim `https://potlly.com/kitchen/*`. If the web app is served at potlly.com, it will need to serve `/.well-known/assetlinks.json` and `apple-app-site-association`.
+- **Catalog (Phase 1, live):**
+  - `src/lib/catalog.ts` is mobile's catalog helpers, copied unchanged.
+  - `src/lib/catalog-server.ts` holds the server functions route loaders call: `fetchCatalog`, `fetchKitchen`, `fetchFeaturedOverride`, `fetchKitchenReviews`, `fetchMyReviews` and `fetchMyKitchen`.
+  - The `/_store` layout loads the whole published catalog, cached for 60s. Read it with `useCatalog()`.
+  - `/kitchen/$id` loads the kitchen, its dishes and its reviews. Child routes use `getRouteApi('/_store/kitchen/$id')`. The dish page reads the parent's data in `head()` through `matches`, for its OG tags.
+  - The cart stores `kitchenName`, and `add(dish, kitchen, qty)` needs the kitchen.
+  - Orders and the chef console still use `src/lib/mock.ts` (Phases 2–3).
 - Route files should export only `Route`. Put shared constants in `src/lib/`. Loader data must be serializable for SSR, so no functions.
 - Helpers copied from mobile, to keep in sync: `src/lib/format.ts`, `catalog-constants.ts`, `operating-hours.ts` and `ordering-schedule.ts` are unchanged; `kitchen-location.ts` drops only the GPS helper. ESLint's `no-unnecessary-condition` rule is off for these files so they stay identical to mobile.
 - **US kitchens:** a kitchen's location can be in Canada or the US (`kitchen-location.ts`). `kitchens.area` is stored as "City, REGION, Country", and `kitchens.timezone` is set from the region with `timezoneForArea` (`REGION_TIMEZONES`). Money (CAD), `AREAS`, phone parsing (CA) and the Interac copy stay Canadian until the US market is decided, so don't add currency handling.

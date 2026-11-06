@@ -22,16 +22,16 @@ export function KitchenCard({ kitchen }: { kitchen: Kitchen }) {
           className="aspect-16/10 w-full transition-transform duration-500 ease-out-soft group-hover:scale-[1.02]"
         />
         {!open ? (
-          <span className="absolute top-3 left-3">
+          <span className="absolute top-2 left-2 sm:top-3 sm:left-3">
             <Badge className="bg-black/60 text-white">
               {kitchen.acceptsPreorders ? 'Pre-orders only now' : 'Closed now'}
             </Badge>
           </span>
         ) : null}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-4">
+      <div className="flex flex-1 flex-col gap-1 p-3 sm:gap-1.5 sm:p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-display text-[17px] leading-snug font-semibold tracking-tight text-fg">
+          <h3 className="font-display text-[15px] leading-snug sm:text-[17px] font-semibold tracking-tight text-fg">
             {kitchen.name}
           </h3>
           {kitchen.ratingCount > 0 ? <Rating value={kitchen.rating} /> : null}
@@ -41,7 +41,7 @@ export function KitchenCard({ kitchen }: { kitchen: Kitchen }) {
             {kitchen.tagline}
           </p>
         ) : null}
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-[13px] text-fg-muted">
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-0.5 pt-1.5 text-xs sm:pt-2 sm:text-[13px] text-fg-muted">
           {kitchen.area ? (
             <span className="inline-flex items-center gap-1">
               <MapPinIcon size={13} />
