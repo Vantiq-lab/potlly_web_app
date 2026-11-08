@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import {
   ArrowLeftIcon,
@@ -9,9 +10,21 @@ import { PageHeader } from '#/components/ui/PageHeader'
 import { Button } from '#/components/ui/Button'
 import { Card } from '#/components/ui/Card'
 import { SelectField, TextArea, TextField, Toggle } from '#/components/ui/Field'
+import { activeDiscount } from '#/lib/catalog'
 import { CATEGORIES } from '#/lib/catalog-constants'
 import {
+  DISCOUNT_MAX,
+  DISCOUNT_MIN,
+  DISCOUNT_PRESETS,
+  EMPTY_DRAFT,
+  draftDiscountEndsAt,
+  draftDiscountPercent,
+} from '#/lib/chef-menu'
+import type { DiscountEnd } from '#/lib/chef-menu'
+import { cx } from '#/lib/cx'
+import {
   centsFromInput,
+  formatPrice,
   priceInputFromCents,
   sanitizePriceInput,
 } from '#/lib/format'
@@ -36,6 +49,33 @@ function DishForm() {
   const [available, setAvailable] = useState(dish?.available ?? true)
   const cents = centsFromInput(price)
 
+  // An expired sale loads as "not on sale", so saving clears it (as on mobile).
+  const livePercent = dish
+    ? activeDiscount({
+        price: dish.price,
+        discountPercent: dish.discountPercent ?? null,
+        discountEndsAt: dish.discountEndsAt ?? null,
+      })
+    : null
+  const [onSale, setOnSale] = useState(livePercent != null)
+  const [percentText, setPercentText] = useState(
+    livePercent != null ? String(livePercent) : '',
+  )
+  const [saleEnd, setSaleEnd] = useState<DiscountEnd>(
+    livePercent != null && dish?.discountEndsAt ? 'keep' : 'none',
+  )
+  const saleDraft = {
+    ...EMPTY_DRAFT,
+    onSale,
+    discountPercent: percentText,
+    discountEnd: saleEnd,
+    discountEndsAt: livePercent != null ? (dish?.discountEndsAt ?? null) : null,
+  }
+  const percent = draftDiscountPercent(saleDraft)
+  const percentInvalid = onSale && percentText !== '' && percent === undefined
+  const saleBlocksSave = onSale && percent === undefined
+  const saleEndsAt = draftDiscountEndsAt(saleDraft)
+
   return (
     <div className="mx-auto max-w-4xl">
       <Link
@@ -58,7 +98,9 @@ function DishForm() {
                 Delete
               </Button>
             ) : null}
-            <Button disabled={price !== '' && cents === undefined}>
+            <Button
+              disabled={(price !== '' && cents === undefined) || saleBlocksSave}
+            >
               Save dish
             </Button>
           </>
@@ -106,6 +148,87 @@ function DishForm() {
               </option>
             ))}
           </SelectField>
+
+          <div className="flex flex-col gap-4 border-t border-line pt-4">
+            <Toggle
+              label="On sale"
+              description="Take a percentage off this dish. Customers see the old price struck through."
+              checked={onSale}
+              onChange={setOnSale}
+            />
+            {onSale ? (
+              <>
+                <div>
+                  <p className="mb-2 text-sm font-medium text-fg">
+                    Quick picks
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {DISCOUNT_PRESETS.map((p) => (
+                      <Chip
+                        key={p}
+                        active={percentText === String(p)}
+                        onClick={() => setPercentText(String(p))}
+                      >
+                        {p}%
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+                <TextField
+                  label="Percent off"
+                  inputMode="numeric"
+                  value={percentText}
+                  onChange={(e) =>
+                    setPercentText(
+                      e.target.value.replace(/\D/g, '').slice(0, 2),
+                    )
+                  }
+                  placeholder="20"
+                  error={
+                    percentInvalid
+                      ? `Enter a whole number from ${DISCOUNT_MIN} to ${DISCOUNT_MAX}`
+                      : undefined
+                  }
+                />
+                <div>
+                  <p className="mb-2 text-sm font-medium text-fg">How long</p>
+                  <div className="flex flex-wrap gap-2">
+                    {SALE_ENDS.map((o) => (
+                      <Chip
+                        key={o.value}
+                        active={saleEnd === o.value}
+                        onClick={() => setSaleEnd(o.value)}
+                      >
+                        {o.label}
+                      </Chip>
+                    ))}
+                    {dish?.discountEndsAt && livePercent != null ? (
+                      <Chip
+                        active={saleEnd === 'keep'}
+                        onClick={() => setSaleEnd('keep')}
+                      >
+                        Ends {formatEnd(dish.discountEndsAt)}
+                      </Chip>
+                    ) : null}
+                  </div>
+                  {saleEndsAt && saleEnd !== 'keep' ? (
+                    <p className="mt-2 text-xs text-fg-muted">
+                      Ends {formatEnd(saleEndsAt)} at 11:59 pm.
+                    </p>
+                  ) : null}
+                </div>
+                {percent !== undefined && cents !== undefined ? (
+                  <p className="rounded-tile bg-brand-soft px-3 py-2 text-sm text-fg">
+                    Customers pay{' '}
+                    <strong className="text-brand">
+                      {formatPrice(Math.round((cents * (100 - percent)) / 100))}
+                    </strong>{' '}
+                    instead of {formatPrice(cents)}.
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+          </div>
         </Card>
 
         <div className="flex flex-col gap-4">
@@ -133,5 +256,45 @@ function DishForm() {
         </div>
       </div>
     </div>
+  )
+}
+
+const SALE_ENDS: { value: DiscountEnd; label: string }[] = [
+  { value: 'none', label: 'No end date' },
+  { value: 'today', label: 'Ends tonight' },
+  { value: '3days', label: '3 days' },
+  { value: '7days', label: '7 days' },
+]
+
+function formatEnd(iso: string) {
+  return new Date(iso).toLocaleDateString('en-CA', {
+    month: 'short',
+    day: 'numeric',
+  })
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cx(
+        'h-8 rounded-full border px-3 text-[13px] font-medium transition-colors',
+        active
+          ? 'border-brand bg-brand-soft text-brand'
+          : 'border-line text-fg-muted hover:border-line-strong hover:text-fg',
+      )}
+    >
+      {children}
+    </button>
   )
 }

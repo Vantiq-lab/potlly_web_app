@@ -3,6 +3,7 @@ import { getSupabaseServerClient } from './supabase/server'
 import {
   KITCHEN_COLUMNS,
   REVIEW_COLUMNS,
+  DISH_COLUMNS,
   rowToDish,
   rowToFeaturedOverride,
   rowToKitchen,
@@ -26,9 +27,6 @@ import type {
  * user when there is one (needed for kitchen_reviews.is_mine) and anon otherwise.
  * Mirrors HomeCookVenture/src/stores/catalog-store.ts, featured-store.ts and reviews-store.ts.
  */
-
-const DISH_COLUMNS =
-  'id, kitchen_id, name, description, price, image_url, category_slug, is_available'
 
 export interface Catalog {
   kitchens: Kitchen[]

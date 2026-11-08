@@ -9,6 +9,7 @@ import {
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useRouter } from '@tanstack/react-router'
+import { dishPrice } from './catalog'
 import type { Dish, Kitchen } from './catalog'
 
 /**
@@ -19,8 +20,18 @@ import type { Dish, Kitchen } from './catalog'
 export interface CartLine {
   dishId: string
   name: string
+  /** Price when added. Display reads the live price from the fields below. */
   unitPrice: number
   quantity: number
+  /** Regular price in cents. Missing on carts saved before discounts shipped. */
+  price?: number
+  discountPercent?: number | null
+  discountEndsAt?: string | null
+}
+
+/** A cart line priced now: `unitPrice` is what's paid, `regularUnitPrice` the list price. */
+export interface PricedCartLine extends CartLine {
+  regularUnitPrice: number
 }
 
 interface CartState {
@@ -37,7 +48,8 @@ interface PendingSwitch {
   quantity: number
 }
 
-interface CartApi extends CartState {
+interface CartApi extends Omit<CartState, 'lines'> {
+  lines: PricedCartLine[]
   count: number
   subtotal: number
   /** Adds to the cart; a dish from another kitchen waits in `pendingSwitch` for confirmation. */
@@ -100,7 +112,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
             {
               dishId: dish.id,
               name: dish.name,
-              unitPrice: dish.price,
+              unitPrice: dishPrice(dish),
+              price: dish.price,
+              discountPercent: dish.discountPercent,
+              discountEndsAt: dish.discountEndsAt,
               quantity,
             },
           ]
@@ -166,28 +181,41 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => persist(empty), [persist])
 
-  const value = useMemo<CartApi>(
-    () => ({
+  const value = useMemo<CartApi>(() => {
+    // Re-price on every read so an expired sale doesn't linger in the cart.
+    const lines = state.lines.map((l): PricedCartLine => {
+      const regular = l.price ?? l.unitPrice
+      return {
+        ...l,
+        regularUnitPrice: regular,
+        unitPrice: dishPrice({
+          price: regular,
+          discountPercent: l.discountPercent ?? null,
+          discountEndsAt: l.discountEndsAt ?? null,
+        }),
+      }
+    })
+    return {
       ...state,
-      count: state.lines.reduce((n, l) => n + l.quantity, 0),
-      subtotal: state.lines.reduce((n, l) => n + l.quantity * l.unitPrice, 0),
+      lines,
+      count: lines.reduce((n, l) => n + l.quantity, 0),
+      subtotal: lines.reduce((n, l) => n + l.quantity * l.unitPrice, 0),
       add,
       pendingSwitch,
       confirmSwitch,
       cancelSwitch,
       setQuantity,
       clear,
-    }),
-    [
-      state,
-      add,
-      pendingSwitch,
-      confirmSwitch,
-      cancelSwitch,
-      setQuantity,
-      clear,
-    ],
-  )
+    }
+  }, [
+    state,
+    add,
+    pendingSwitch,
+    confirmSwitch,
+    cancelSwitch,
+    setQuantity,
+    clear,
+  ])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
