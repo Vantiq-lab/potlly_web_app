@@ -51,7 +51,6 @@ interface PendingSwitch {
 interface CartApi extends Omit<CartState, 'lines'> {
   lines: PricedCartLine[]
   count: number
-  subtotal: number
   /** Adds to the cart; a dish from another kitchen waits in `pendingSwitch` for confirmation. */
   add: (dish: Dish, kitchen: KitchenRef, quantity?: number) => void
   /** Set when the customer tried to add a dish from a different kitchen. */
@@ -199,7 +198,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       ...state,
       lines,
       count: lines.reduce((n, l) => n + l.quantity, 0),
-      subtotal: lines.reduce((n, l) => n + l.quantity * l.unitPrice, 0),
       add,
       pendingSwitch,
       confirmSwitch,

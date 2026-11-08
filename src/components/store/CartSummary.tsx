@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { HandbagIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react'
 import { Card } from '../ui/Card'
 import { ButtonLink } from '../ui/Button'
-import { useCart } from '#/lib/cart'
+import { useCartView } from '#/lib/useCartView'
 import { formatPrice } from '#/lib/format'
 
 export function CartSummary({
@@ -10,7 +10,7 @@ export function CartSummary({
 }: {
   showCheckout?: boolean
 }) {
-  const cart = useCart()
+  const cart = useCartView()
 
   if (!cart.lines.length) {
     return (
@@ -41,6 +41,11 @@ export function CartSummary({
           <li key={l.dishId} className="flex items-center gap-3 py-3">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm text-fg">{l.name}</span>
+              {!l.available ? (
+                <span className="block text-xs font-medium text-negative">
+                  Sold out. Remove it to continue.
+                </span>
+              ) : null}
               <span className="flex items-baseline gap-1.5 text-xs tabular-nums">
                 <span
                   className={

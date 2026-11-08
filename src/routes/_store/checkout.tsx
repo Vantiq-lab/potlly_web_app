@@ -13,7 +13,7 @@ import {
 } from '#/components/ui/Field'
 import { FormError } from '#/components/ui/FormError'
 import { CartSummary } from '#/components/store/CartSummary'
-import { useCart } from '#/lib/cart'
+import { useCartView } from '#/lib/useCartView'
 import { getKitchen } from '#/lib/catalog'
 import type { Kitchen } from '#/lib/catalog'
 import { formatFeeRange } from '#/lib/format'
@@ -66,7 +66,7 @@ function saveDetails(details: CheckoutDetails) {
 }
 
 function Checkout() {
-  const cart = useCart()
+  const cart = useCartView()
   const { kitchens } = useCatalog()
   const kitchen = cart.kitchenId
     ? getKitchen(kitchens, cart.kitchenId)
@@ -96,10 +96,9 @@ function Checkout() {
 // (place_order) re-prices from dishes and is the authority on timing; client
 // totals are display only.
 function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
-  const cart = useCart()
+  const cart = useCartView()
   const session = useSession()
   const navigate = useNavigate()
-  const { dishes } = useCatalog()
   const [saved] = useState(readDetails)
 
   const [fulfillment, setFulfillment] = useState<Fulfillment>(() =>
@@ -145,9 +144,7 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
       area.name,
   )
 
-  const soldOut = cart.lines.filter(
-    (l) => !dishes.find((d) => d.id === l.dishId)?.available,
-  )
+  const soldOut = cart.soldOut
   const parsedPhone = parsePhoneNumberFromString(phone, PHONE_COUNTRY)
   const phoneOk = !!parsedPhone?.isValid()
 
