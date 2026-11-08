@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { ClockIcon, PlusIcon } from '@phosphor-icons/react'
 import { CATEGORY_ICONS, FoodThumb, Rating, toneFor } from '../domain'
+import { DiscountBadge, DishPrice } from '../DishPrice'
 import { SaveButton } from './SaveButton'
 import { useCart } from '#/lib/cart'
-import { formatPrice } from '#/lib/format'
 import type { Dish, Kitchen } from '#/lib/catalog'
 
 /** Vertical dish card (image, name, kitchen, ETA, rating) used on menus and search results. */
@@ -28,7 +28,11 @@ export function DishCard({
   return (
     <div className="flex flex-col gap-2 rounded-card border border-line bg-surface-raised p-2 sm:gap-3 sm:p-3 transition-colors hover:border-line-strong">
       <div className="relative">
-        <Link {...linkProps} className="block overflow-hidden rounded-tile">
+        <Link
+          {...linkProps}
+          className="relative block overflow-hidden rounded-tile"
+        >
+          <DiscountBadge dish={dish} className="absolute top-2 left-2 z-10" />
           <FoodThumb
             label={dish.name}
             src={dish.imageUrl}
@@ -76,9 +80,7 @@ export function DishCard({
           ) : null}
         </div>
         <div className="mt-auto flex items-center justify-between pt-3">
-          <span className="text-sm font-semibold text-fg tabular-nums">
-            {formatPrice(dish.price)}
-          </span>
+          <DishPrice dish={dish} className="text-sm" />
           {dish.available ? (
             <button
               type="button"

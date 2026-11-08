@@ -41,9 +41,14 @@ export interface Dish {
   name: string
   description: string
   category: string
+  /** Regular price in cents. */
   price: number
   available: boolean
   portion: string
+  /** Percent off `price` (5–90) while on sale. */
+  discountPercent?: number | null
+  /** ISO time the sale ends; null or missing = no end. */
+  discountEndsAt?: string | null
 }
 
 export interface OrderItem {

@@ -10,9 +10,11 @@ import { Button } from '#/components/ui/Button'
 import { Badge } from '#/components/ui/Badge'
 import { SaveButton } from '#/components/store/SaveButton'
 import { CATEGORY_ICONS, FoodThumb, toneFor } from '#/components/domain'
+import { DiscountBadge, DishPrice } from '#/components/DishPrice'
 import { useCart } from '#/lib/cart'
 import { getCategory } from '#/lib/catalog-constants'
 import type { KitchenPage } from '#/lib/catalog-server'
+import { dishPrice } from '#/lib/catalog'
 import { formatPrice } from '#/lib/format'
 import { recordDishReachView } from '#/lib/reach-analytics'
 
@@ -32,7 +34,7 @@ export const Route = createFileRoute('/_store/kitchen/$id/dish/$dishId')({
     const dish = page?.dishes.find((d) => d.id === params.dishId)
     if (!page || !dish) return {}
     const description =
-      `${dish.description} ${formatPrice(dish.price)} from ${page.kitchen.name} on Potlly.`.trim()
+      `${dish.description} ${formatPrice(dishPrice(dish))} from ${page.kitchen.name} on Potlly.`.trim()
     return {
       meta: [
         { title: `${dish.name} | ${page.kitchen.name} | Potlly` },
@@ -88,8 +90,14 @@ function DishPage() {
         {dish.description ? (
           <p className="mt-4 max-w-prose text-fg">{dish.description}</p>
         ) : null}
-        <p className="mt-6 font-display text-3xl font-semibold text-fg tabular-nums">
-          {formatPrice(dish.price * qty)}
+        <p className="mt-6 flex flex-wrap items-center gap-3">
+          <DishPrice
+            dish={dish}
+            quantity={qty}
+            className="font-display text-3xl"
+            wasClassName="text-base"
+          />
+          <DiscountBadge dish={dish} className="text-sm" />
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <div className="flex items-center rounded-full border border-line">
@@ -121,7 +129,9 @@ function DishPage() {
             onClick={() => add(dish, k, qty)}
             className="h-11 rounded-full px-6"
           >
-            {dish.available ? 'Add to cart' : 'Sold out today'}
+            {dish.available
+              ? `Add to cart · ${formatPrice(dishPrice(dish) * qty)}`
+              : 'Sold out today'}
           </Button>
         </div>
         {replacing ? (

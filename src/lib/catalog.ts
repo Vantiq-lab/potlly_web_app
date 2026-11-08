@@ -90,11 +90,16 @@ export type Dish = {
   kitchenId: string
   name: string
   description: string
+  /** Regular price in cents. What a customer pays now is `dishPrice(dish)`. */
   price: number
   imageUrl?: string
   categorySlug: string
   /** Orderable today. `false` = sold out / paused. */
   available: boolean
+  /** Percent off `price` (5–90), or null for no discount. */
+  discountPercent: number | null
+  /** ISO time the discount stops applying; null = no end. */
+  discountEndsAt: string | null
 }
 
 export type Review = {
@@ -157,7 +162,13 @@ export type DishRow = {
   image_url: string | null
   category_slug: string | null
   is_available: boolean
+  discount_percent: number | null
+  discount_ends_at: string | null
 }
+
+/** Every `dishes` column `rowToDish` reads — shared by the catalog and chef stores. */
+export const DISH_COLUMNS =
+  'id, kitchen_id, name, description, price, image_url, category_slug, is_available, discount_percent, discount_ends_at'
 
 export function rowToKitchen(row: KitchenRow): Kitchen {
   return {
@@ -233,7 +244,38 @@ export function rowToDish(row: DishRow): Dish {
     imageUrl: row.image_url ?? undefined,
     categorySlug: row.category_slug ?? CATEGORIES[0].slug,
     available: row.is_available,
+    discountPercent: row.discount_percent ?? null,
+    discountEndsAt: row.discount_ends_at ?? null,
   }
+}
+
+// --- discounts ------------------------------------------------------------
+
+type Discountable = Pick<Dish, 'price' | 'discountPercent' | 'discountEndsAt'>
+
+/** The discount percent in force at `now`, or null. */
+export function activeDiscount(
+  dish: Discountable,
+  now: number = Date.now(),
+): number | null {
+  if (dish.discountPercent == null) return null
+  if (dish.discountEndsAt && Date.parse(dish.discountEndsAt) <= now) return null
+  return dish.discountPercent
+}
+
+/**
+ * What a customer pays for one of this dish at `now`, in cents. Mirrors
+ * `public.dish_price_now()` (rounds half up to the cent) — change both together.
+ * The server re-prices every order, so this is display only.
+ */
+export function dishPrice(
+  dish: Discountable,
+  now: number = Date.now(),
+): number {
+  const percent = activeDiscount(dish, now)
+  return percent == null
+    ? dish.price
+    : Math.round((dish.price * (100 - percent)) / 100)
 }
 
 /** A row of the `kitchen_reviews` view — the anonymised read side of `reviews`. */
@@ -318,7 +360,7 @@ export function getDishesByCategory(
 
 // --- collections (home sections + their "See all" pages) ----------------
 
-export type CollectionSlug = 'near-you' | 'popular' | 'top-rated'
+export type CollectionSlug = 'deals' | 'near-you' | 'popular' | 'top-rated'
 
 type KitchenIndex = Map<string, Kitchen>
 
@@ -370,6 +412,20 @@ function topRatedDishes(dishes: Dish[], kitchens: Kitchen[]): Dish[] {
   )
 }
 
+/** Dishes on sale right now, biggest discount first, then highest-rated kitchen. */
+function dealDishes(dishes: Dish[], kitchens: Kitchen[]): Dish[] {
+  const index = indexKitchens(kitchens)
+  const now = Date.now()
+  return dishes
+    .filter((d) => d.available && activeDiscount(d, now) != null)
+    .sort(
+      (a, b) =>
+        (activeDiscount(b, now) ?? 0) - (activeDiscount(a, now) ?? 0) ||
+        (index.get(b.kitchenId)?.rating ?? 0) -
+          (index.get(a.kitchenId)?.rating ?? 0),
+    )
+}
+
 export type Collection = {
   slug: CollectionSlug
   title: string
@@ -385,6 +441,11 @@ const COLLECTION_META: Record<
     build: (dishes: Dish[], kitchens: Kitchen[], areaName?: string) => Dish[]
   }
 > = {
+  deals: {
+    title: 'Deals',
+    subtitle: 'Dishes on sale right now',
+    build: (dishes, kitchens) => dealDishes(dishes, kitchens),
+  },
   'near-you': {
     title: 'Near you',
     subtitle: 'Kitchens that deliver to your area',
@@ -431,13 +492,20 @@ export function getHomeSections(
   kitchens: Kitchen[],
   areaName?: string,
 ): DishSection[] {
-  return (Object.keys(COLLECTION_META) as CollectionSlug[]).map((slug) => ({
-    key: slug,
-    title: COLLECTION_META[slug].title,
-    subtitle: COLLECTION_META[slug].subtitle,
-    seeAllHref: `/browse/${slug}`,
-    dishes: COLLECTION_META[slug].build(dishes, kitchens, areaName).slice(0, 6),
-  }))
+  return (
+    (Object.keys(COLLECTION_META) as CollectionSlug[])
+      .map((slug) => ({
+        key: slug,
+        title: COLLECTION_META[slug].title,
+        subtitle: COLLECTION_META[slug].subtitle,
+        seeAllHref: `/browse/${slug}`,
+        dishes: COLLECTION_META[slug]
+          .build(dishes, kitchens, areaName)
+          .slice(0, 6),
+      }))
+      // Deals only shows up while something is on sale.
+      .filter((section) => section.key !== 'deals' || section.dishes.length > 0)
+  )
 }
 
 // --- search -----------------------------------------------------------
@@ -456,7 +524,7 @@ export function searchDishes(
 
   let results = dishes.filter((dish) => {
     if (filters.category && dish.categorySlug !== filters.category) return false
-    if (filters.maxPrice && dish.price > filters.maxPrice) return false
+    if (filters.maxPrice && dishPrice(dish) > filters.maxPrice) return false
     if (filters.minRating && kitchenRating(dish.kitchenId) < filters.minRating)
       return false
     if (!q) return true
@@ -477,10 +545,10 @@ export function searchDishes(
 
   switch (filters.sort) {
     case 'price-asc':
-      results = [...results].sort((a, b) => a.price - b.price)
+      results = [...results].sort((a, b) => dishPrice(a) - dishPrice(b))
       break
     case 'price-desc':
-      results = [...results].sort((a, b) => b.price - a.price)
+      results = [...results].sort((a, b) => dishPrice(b) - dishPrice(a))
       break
     case 'rating':
       results = [...results].sort(
@@ -527,7 +595,7 @@ export function searchKitchens(
           .filter(
             (d) =>
               (!filters.category || d.categorySlug === filters.category) &&
-              (!filters.maxPrice || d.price <= filters.maxPrice),
+              (!filters.maxPrice || dishPrice(d) <= filters.maxPrice),
           )
           .map((d) => d.kitchenId),
       )

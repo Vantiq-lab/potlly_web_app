@@ -7,9 +7,20 @@ import { Card } from '#/components/ui/Card'
 import { Badge } from '#/components/ui/Badge'
 import { SegmentTabs } from '#/components/ui/Tabs'
 import { CATEGORY_ICONS, FoodThumb } from '#/components/domain'
+import { activeDiscount } from '#/lib/catalog'
 import { CATEGORIES, getCategory } from '#/lib/catalog-constants'
 import { formatPrice } from '#/lib/format'
 import { dishesFor, myKitchen } from '#/lib/mock'
+import type { Dish } from '#/lib/mock'
+
+/** The sale percent in force for a mock dish, or null. */
+function saleOf(d: Dish) {
+  return activeDiscount({
+    price: d.price,
+    discountPercent: d.discountPercent ?? null,
+    discountEndsAt: d.discountEndsAt ?? null,
+  })
+}
 
 export const Route = createFileRoute('/cook/menu/')({
   component: CookMenu,
@@ -116,7 +127,14 @@ function CookMenu() {
                     <Badge>{cat?.label ?? d.category}</Badge>
                   </td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums">
-                    {formatPrice(d.price)}
+                    <span className="inline-flex items-baseline gap-2">
+                      {saleOf(d) != null ? (
+                        <span className="rounded-full bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-on-brand">
+                          −{saleOf(d)}%
+                        </span>
+                      ) : null}
+                      {formatPrice(d.price)}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <label className="inline-flex cursor-pointer items-center gap-2 text-fg-muted">

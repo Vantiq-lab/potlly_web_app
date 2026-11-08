@@ -4,6 +4,8 @@ import { ButtonLink } from '#/components/ui/Button'
 import { Section } from '#/components/ui/Card'
 import { KitchenCard } from '#/components/store/KitchenCard'
 import { DishCard } from '#/components/store/DishCard'
+import { PromoCarousel, PromoCollage } from '#/components/store/PromoCarousel'
+import type { PromoSlide } from '#/components/store/PromoCarousel'
 import { CATEGORY_ICONS, FoodThumb, Rating, toneFor } from '#/components/domain'
 import { CATEGORIES, areaLabel } from '#/lib/catalog-constants'
 import { getHomeSections, getKitchen, pickFeaturedKitchen } from '#/lib/catalog'
@@ -38,24 +40,27 @@ function Home() {
     )
     .slice(0, 6)
 
-  return (
-    <div className="flex flex-col gap-12">
-      {featured ? (
-        <section className="relative overflow-hidden rounded-[1.25rem] bg-promo text-white">
-          <div className="grid gap-6 p-6 sm:p-10 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-center">
-            <div>
-              <p className="text-sm font-medium text-accent">
-                Kitchen of the week
-              </p>
-              <h1 className="mt-3 font-display text-3xl leading-tight font-semibold tracking-tight sm:text-5xl">
-                {featured.kitchen.name}
-              </h1>
-              {featured.headline ? (
-                <p className="mt-3 max-w-md text-white/75">
-                  {featured.headline}
-                </p>
-              ) : null}
-              <div className="mt-4 flex items-center gap-4 text-sm text-white/75">
+  // TODO(data): promotions are static for now. Move them to a table or CMS
+  // (schema changes live in ../HomeCookVenture) when campaigns need editing.
+  const dishPhotos = dishes
+    .filter((d) => d.imageUrl)
+    .slice(0, 4)
+    .map((d) => ({ id: d.id, label: d.name, src: d.imageUrl }))
+  const kitchenPhotos = kitchens
+    .filter((k) => k.imageUrl)
+    .slice(0, 4)
+    .map((k) => ({ id: k.id, label: k.name, src: k.imageUrl }))
+  const slides: PromoSlide[] = [
+    ...(featured
+      ? [
+          {
+            id: 'kitchen-of-the-week',
+            tone: 'promo' as const,
+            eyebrow: 'Kitchen of the week',
+            title: featured.kitchen.name,
+            body: featured.headline || undefined,
+            meta: (
+              <>
                 {featured.kitchen.ratingCount > 0 ? (
                   <Rating
                     value={featured.kitchen.rating}
@@ -69,27 +74,66 @@ function Home() {
                     {featured.kitchen.area}
                   </span>
                 ) : null}
-              </div>
+              </>
+            ),
+            cta: (
               <ButtonLink
                 to="/kitchen/$id"
                 params={{ id: featured.kitchen.id }}
-                className="mt-6 rounded-full px-5"
+                className="rounded-full px-5"
               >
                 See the menu <ArrowRightIcon size={15} weight="bold" />
               </ButtonLink>
-            </div>
-            <FoodThumb
-              label={featured.kitchen.name}
-              src={featured.imageUrl}
-              tone={toneFor(featured.kitchen.id)}
-              className="aspect-4/3 w-full rounded-card"
-            />
-          </div>
-        </section>
-      ) : null}
+            ),
+            visual: (
+              <FoodThumb
+                label={featured.kitchen.name}
+                src={featured.imageUrl}
+                tone={toneFor(featured.kitchen.id)}
+                className="h-full w-full rounded-none"
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      id: 'order-ahead',
+      tone: 'brand',
+      eyebrow: 'Plan your week',
+      title: 'Pre-order from home cooks',
+      body: 'Book your favourite jollof, soups and small chops days in advance.',
+      cta: (
+        <ButtonLink
+          to="/search"
+          variant="secondary"
+          className="rounded-full px-5"
+        >
+          Browse kitchens <ArrowRightIcon size={15} weight="bold" />
+        </ButtonLink>
+      ),
+      visual: <PromoCollage items={dishPhotos} />,
+    },
+    {
+      id: 'cook-with-us',
+      tone: 'neutral',
+      eyebrow: 'For home cooks',
+      title: 'Turn your kitchen into a business',
+      body: 'Set your menu, hours and prices, and get order requests from your community.',
+      cta: (
+        <ButtonLink to="/sign-up" className="rounded-full px-5">
+          Start cooking <ArrowRightIcon size={15} weight="bold" />
+        </ButtonLink>
+      ),
+      visual: <PromoCollage items={kitchenPhotos} />,
+    },
+  ]
+
+  return (
+    <div className="flex flex-col gap-6 sm:gap-12">
+      <PromoCarousel slides={slides} />
 
       <Section title="Browse by dish">
-        <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-1 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
           {CATEGORIES.map((c) => {
             const Icon = CATEGORY_ICONS[c.slug]
             return (
@@ -97,10 +141,10 @@ function Home() {
                 key={c.slug}
                 to="/category/$slug"
                 params={{ slug: c.slug }}
-                className="flex min-w-32 flex-col items-start gap-6 rounded-card border border-line bg-surface-raised p-4 transition-colors hover:border-brand"
+                className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface-raised py-1.5 pr-4 pl-1.5 whitespace-nowrap transition-colors hover:border-brand sm:min-w-32 sm:shrink sm:flex-col sm:items-start sm:gap-6 sm:rounded-card sm:p-4"
               >
-                <span className="flex size-10 items-center justify-center rounded-tile bg-brand-soft text-brand">
-                  <Icon size={20} />
+                <span className="flex size-8 items-center justify-center rounded-full bg-brand-soft text-brand sm:size-10 sm:rounded-tile">
+                  <Icon size={18} />
                 </span>
                 <span className="text-sm font-medium text-fg">{c.label}</span>
               </Link>
@@ -119,9 +163,14 @@ function Home() {
             </Link>
           }
         >
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+          <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden">
             {nearby.map((k) => (
-              <KitchenCard key={k.id} kitchen={k} />
+              <div
+                key={k.id}
+                className="flex w-[46%] shrink-0 snap-start flex-col sm:w-auto"
+              >
+                <KitchenCard kitchen={k} />
+              </div>
             ))}
           </div>
         </Section>

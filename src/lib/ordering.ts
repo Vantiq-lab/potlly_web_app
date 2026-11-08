@@ -29,9 +29,12 @@ export type OrderItem = {
   /** Null once the dish has been deleted from the menu. */
   dishId: string | null
   name: string
+  /** What was charged per unit, discount applied. */
   unitPrice: number
   quantity: number
   lineTotal: number
+  /** Regular unit price when a discount applied at order time, else null. */
+  listPrice: number | null
 }
 
 export type Order = {
@@ -81,6 +84,7 @@ export type OrderItemRow = {
   unit_price: number
   quantity: number
   line_total: number
+  list_price: number | null
 }
 
 export type OrderRow = {
@@ -118,7 +122,7 @@ export type OrderRow = {
 }
 
 export const ORDER_COLUMNS =
-  'id, code, kitchen_id, kitchen_name, status, fulfillment, timing, scheduled_for, ready_by, customer_name, customer_phone, delivery_address, delivery_city, note, subtotal, delivery_fee, delivery_fee_max, total, payment_method, paid_at, pickup_address, etransfer_email, kitchen_note, cancelled_by, cancel_reason, created_at, responded_at, completed_at, cancelled_at, order_items(id, dish_id, name, unit_price, quantity, line_total)'
+  'id, code, kitchen_id, kitchen_name, status, fulfillment, timing, scheduled_for, ready_by, customer_name, customer_phone, delivery_address, delivery_city, note, subtotal, delivery_fee, delivery_fee_max, total, payment_method, paid_at, pickup_address, etransfer_email, kitchen_note, cancelled_by, cancel_reason, created_at, responded_at, completed_at, cancelled_at, order_items(id, dish_id, name, unit_price, quantity, line_total, list_price)'
 
 export function rowToOrder(
   row: OrderRow,
@@ -162,6 +166,7 @@ export function rowToOrder(
           unitPrice: i.unit_price,
           quantity: i.quantity,
           lineTotal: i.line_total,
+          listPrice: i.list_price ?? null,
         }))
       : fallbackItems,
   }

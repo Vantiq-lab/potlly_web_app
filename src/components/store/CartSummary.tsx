@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { HandbagIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react'
 import { Card } from '../ui/Card'
 import { ButtonLink } from '../ui/Button'
-import { useCart } from '#/lib/cart'
+import { useCartView } from '#/lib/useCartView'
 import { formatPrice } from '#/lib/format'
 
 export function CartSummary({
@@ -10,7 +10,7 @@ export function CartSummary({
 }: {
   showCheckout?: boolean
 }) {
-  const cart = useCart()
+  const cart = useCartView()
 
   if (!cart.lines.length) {
     return (
@@ -41,8 +41,26 @@ export function CartSummary({
           <li key={l.dishId} className="flex items-center gap-3 py-3">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm text-fg">{l.name}</span>
-              <span className="block text-xs text-fg-muted tabular-nums">
-                {formatPrice(l.unitPrice * l.quantity)}
+              {!l.available ? (
+                <span className="block text-xs font-medium text-negative">
+                  Sold out. Remove it to continue.
+                </span>
+              ) : null}
+              <span className="flex items-baseline gap-1.5 text-xs tabular-nums">
+                <span
+                  className={
+                    l.regularUnitPrice > l.unitPrice
+                      ? 'font-medium text-brand'
+                      : 'text-fg-muted'
+                  }
+                >
+                  {formatPrice(l.unitPrice * l.quantity)}
+                </span>
+                {l.regularUnitPrice > l.unitPrice ? (
+                  <span className="text-fg-muted line-through">
+                    {formatPrice(l.regularUnitPrice * l.quantity)}
+                  </span>
+                ) : null}
               </span>
             </span>
             <span className="flex items-center rounded-full border border-line">
