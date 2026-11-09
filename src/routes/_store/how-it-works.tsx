@@ -12,7 +12,7 @@ const STEPS = [
   {
     icon: MagnifyingGlassIcon,
     title: 'Find a kitchen',
-    body: 'Browse home cooks in your city by dish or by kitchen.',
+    body: 'Browse local food entrepreneurs in your city by dish or by kitchen.',
   },
   {
     icon: HandbagIcon,

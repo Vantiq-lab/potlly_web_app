@@ -25,12 +25,12 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'Potlly | Home-cooked African food near you',
+        title: 'Potlly | Nigerian and African food from local entrepreneurs',
       },
       {
         name: 'description',
         content:
-          'Order home-cooked Nigerian and African food from kitchens in your city. Pay the cook with cash or Interac e-Transfer.',
+          'Order Nigerian and African food from local food entrepreneurs in your city. Pay the kitchen with cash or Interac e-Transfer.',
       },
     ],
     links: [

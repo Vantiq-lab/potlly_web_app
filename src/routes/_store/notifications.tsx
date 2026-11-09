@@ -37,7 +37,7 @@ const ITEMS = [
     id: 'n3',
     icon: ConfettiIcon,
     title: 'New kitchens in Toronto',
-    body: 'Three home cooks joined this week. Take a look.',
+    body: 'Three local kitchens joined this week. Take a look.',
     at: 'Nov 3',
     unread: false,
   },

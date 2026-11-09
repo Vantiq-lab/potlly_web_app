@@ -25,10 +25,10 @@ function AuthLayout() {
         </Link>
         <div className="mt-auto max-w-md">
           <p className="font-display text-4xl leading-tight font-semibold tracking-tight">
-            Food that tastes like home, cooked by your neighbours.
+            Food that tastes like home, from local entrepreneurs near you.
           </p>
           <p className="mt-4 text-white/70">
-            Order from home kitchens across Canada, or open your own and start
+            Order from local kitchens across Canada, or open your own and start
             taking orders this week.
           </p>
         </div>

@@ -100,7 +100,7 @@ function Home() {
       id: 'order-ahead',
       tone: 'brand',
       eyebrow: 'Plan your week',
-      title: 'Pre-order from home cooks',
+      title: 'Pre-order from local kitchens',
       body: 'Book your favourite jollof, soups and small chops days in advance.',
       cta: (
         <ButtonLink
@@ -116,7 +116,7 @@ function Home() {
     {
       id: 'cook-with-us',
       tone: 'neutral',
-      eyebrow: 'For home cooks',
+      eyebrow: 'For food entrepreneurs',
       title: 'Turn your kitchen into a business',
       body: 'Set your menu, hours and prices, and get order requests from your community.',
       cta: (
@@ -156,7 +156,7 @@ function Home() {
       {nearby.length ? (
         <Section
           title={`Kitchens near ${areaLabel(area)}`}
-          description="Home cooks in your city first."
+          description="Local food entrepreneurs in your city first."
           actions={
             <Link to="/search" className="text-sm font-medium text-brand">
               See all
