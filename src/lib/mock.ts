@@ -94,7 +94,7 @@ export const kitchens: Kitchen[] = [
     name: "Mama Adaeze's Kitchen",
     chef: 'Adaeze Okonkwo',
     area: 'Toronto, ON',
-    tagline: 'Igbo home cooking, slow-simmered soups and fresh swallow.',
+    tagline: 'Igbo cooking, slow-simmered soups and fresh swallow.',
     rating: 4.8,
     ratingCount: 126,
     deliveryFee: 500,

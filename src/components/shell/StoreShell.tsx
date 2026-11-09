@@ -155,8 +155,8 @@ function StoreFooter() {
         <div className="flex flex-col gap-2">
           <Logo />
           <p className="max-w-sm text-sm text-fg-muted">
-            Home-cooked Nigerian and African food from kitchens near you. Pay
-            the cook directly with cash or Interac e-Transfer.
+            Nigerian and African food from local food entrepreneurs near you.
+            Pay the kitchen directly with cash or Interac e-Transfer.
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">

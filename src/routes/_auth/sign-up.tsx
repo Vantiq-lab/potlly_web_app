@@ -100,7 +100,7 @@ function SignUp() {
         Create your account
       </h1>
       <p className="mt-2 text-fg-muted">
-        Order from home kitchens, or open your own.
+        Order from local kitchens, or open your own.
       </p>
       <form className="mt-8 flex flex-col gap-4" onSubmit={onSubmit}>
         <FormError message={error} />
