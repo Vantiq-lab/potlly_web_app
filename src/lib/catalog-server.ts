@@ -33,7 +33,7 @@ export interface Catalog {
   dishes: Dish[]
 }
 
-/** Published kitchens and their dishes (mobile loads the whole catalog once, too). */
+/** Published kitchens that have at least one dish, plus their dishes (mobile loads the whole catalog once, too). */
 export const fetchCatalog = createServerFn({ method: 'GET' }).handler(
   async (): Promise<Catalog> => {
     const supabase = getSupabaseServerClient()
@@ -47,13 +47,17 @@ export const fetchCatalog = createServerFn({ method: 'GET' }).handler(
     if (kitchensRes.error) throw new Error(kitchensRes.error.message)
     if (dishesRes.error) throw new Error(dishesRes.error.message)
 
-    const kitchens = (kitchensRes.data as unknown as KitchenRow[]).map(
+    const published = (kitchensRes.data as unknown as KitchenRow[]).map(
       rowToKitchen,
     )
-    const published = new Set(kitchens.map((k) => k.id))
+    const publishedIds = new Set(published.map((k) => k.id))
     const dishes = (dishesRes.data as unknown as DishRow[])
       .map(rowToDish)
-      .filter((d) => published.has(d.kitchenId))
+      .filter((d) => publishedIds.has(d.kitchenId))
+    // A kitchen with no dishes has nothing to order, so it stays out of the
+    // storefront lists. Its own page (`fetchKitchen`) still opens by link.
+    const withDishes = new Set(dishes.map((d) => d.kitchenId))
+    const kitchens = published.filter((k) => withDishes.has(k.id))
     return { kitchens, dishes }
   },
 )

@@ -167,7 +167,7 @@ function Home() {
             {nearby.map((k) => (
               <div
                 key={k.id}
-                className="flex w-[46%] shrink-0 snap-start flex-col sm:w-auto"
+                className="flex w-[78%] shrink-0 snap-start flex-col sm:w-auto"
               >
                 <KitchenCard kitchen={k} />
               </div>
