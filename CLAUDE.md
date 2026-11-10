@@ -110,3 +110,5 @@ For backend questions, the HomeCookVenture Claude session can be messaged (it in
 ## Deployment
 
 Render Blueprint in `render.yaml`: builds with bun and runs with `NITRO_PRESET=render-com`, `HOST=0.0.0.0`; Render supplies `PORT`. Secrets go in the Render dashboard (local secrets in `.env`, which is gitignored).
+
+Netlify is configured in `netlify.toml`: Nitro auto-selects its `netlify` preset in the Netlify build (publish dir `dist`, server in `.netlify/functions-internal`). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Netlify dashboard; they are inlined at build time.
