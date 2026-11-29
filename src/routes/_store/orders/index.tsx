@@ -6,7 +6,10 @@ import { Badge } from '#/components/ui/Badge'
 import { STATUS_META, formatDate } from '#/components/domain'
 import { formatPrice } from '#/lib/format'
 import { isOpenOrder, itemCount, statusLabel } from '#/lib/ordering'
+import type { DishReview } from '#/lib/dish-reviews'
 import type { Order } from '#/lib/ordering'
+import { orderRatingProgress, canRateOrder } from '#/lib/dish-reviews'
+import { fetchMyDishReviews } from '#/lib/dish-reviews-server'
 import { fetchMyOrders } from '#/lib/orders-server'
 import { useLiveCustomerOrders } from '#/lib/orders-client'
 import { useUnreadByOrder } from '#/lib/order-messages-client'
@@ -16,12 +19,18 @@ import { useSession } from '#/lib/useSession'
 export const Route = createFileRoute('/_store/orders/')({
   beforeLoad: ({ context, location }) =>
     requireSession(context.session, location.href),
-  loader: () => fetchMyOrders(),
+  loader: async () => {
+    const [orders, mine] = await Promise.all([
+      fetchMyOrders(),
+      fetchMyDishReviews(),
+    ])
+    return { orders, mine }
+  },
   component: MyOrders,
 })
 
 function MyOrders() {
-  const orders = Route.useLoaderData()
+  const { orders, mine } = Route.useLoaderData()
   useLiveCustomerOrders(useSession()?.userId)
   const active = orders.filter(isOpenOrder)
   const past = orders.filter((o) => !isOpenOrder(o))
@@ -31,11 +40,13 @@ function MyOrders() {
       <OrderGroup
         title="Active"
         orders={active}
+        mine={mine}
         empty="No orders in progress."
       />
       <OrderGroup
         title="Past"
         orders={past}
+        mine={mine}
         empty="Your completed orders will show here."
       />
     </div>
@@ -45,10 +56,12 @@ function MyOrders() {
 function OrderGroup({
   title,
   orders,
+  mine,
   empty,
 }: {
   title: string
   orders: Order[]
+  mine: DishReview[]
   empty: string
 }) {
   const unread = useUnreadByOrder('customer')
@@ -75,6 +88,11 @@ function OrderGroup({
                     {n === 1 ? 'item' : 'items'}, {formatPrice(o.total)}
                   </span>
                 </span>
+                {canRateOrder(o) && orderRatingProgress(o, mine).rated === 0 ? (
+                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
+                    Rate
+                  </span>
+                ) : null}
                 {unread[o.id] ? (
                   <span
                     className="rounded-full bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-on-brand tabular-nums"

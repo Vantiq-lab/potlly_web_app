@@ -10,8 +10,9 @@ import { Button } from '#/components/ui/Button'
 import { Badge } from '#/components/ui/Badge'
 import { SaveButton } from '#/components/store/SaveButton'
 import { SizePicker } from '#/components/store/SizePicker'
-import { CATEGORY_ICONS, FoodThumb, toneFor } from '#/components/domain'
+import { CATEGORY_ICONS, FoodThumb, Rating, toneFor } from '#/components/domain'
 import { DiscountBadge, DishPrice } from '#/components/DishPrice'
+import { DishReviewsSection } from '#/components/DishReviews'
 import { useCart } from '#/lib/cart'
 import { getCategory } from '#/lib/catalog-constants'
 import type { KitchenPage } from '#/lib/catalog-server'
@@ -23,6 +24,7 @@ import {
   isDishAvailable,
   optionPrice,
 } from '#/lib/catalog'
+import { fetchDishReviews } from '#/lib/dish-reviews-server'
 import { formatPrice } from '#/lib/format'
 import { recordDishReachView } from '#/lib/reach-analytics'
 
@@ -55,11 +57,15 @@ export const Route = createFileRoute('/_store/kitchen/$id/dish/$dishId')({
       ],
     }
   },
+  // Reviews are an extra: the page still renders if they can't load.
+  loader: ({ params }) =>
+    fetchDishReviews({ data: params.dishId }).catch(() => []),
   component: DishPage,
 })
 
 function DishPage() {
   const { dishId } = Route.useParams()
+  const reviews = Route.useLoaderData()
   const { kitchen: k, dishes } = kitchenRoute.useLoaderData()
   const dish = dishes.find((d) => d.id === dishId)
   const { add, kitchenId } = useCart()
@@ -107,6 +113,19 @@ function DishPage() {
             className="mt-1 border border-line"
           />
         </div>
+        {/* The dish's own rating; until it has one, the kitchen's, labelled. */}
+        {dish.ratingCount > 0 ? (
+          <Rating
+            value={dish.rating}
+            count={dish.ratingCount}
+            className="mt-2"
+          />
+        ) : k.ratingCount > 0 ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-fg-muted">
+            <Rating value={k.rating} count={k.ratingCount} />
+            <span>Kitchen</span>
+          </p>
+        ) : null}
         {dish.description ? (
           <p className="mt-4 max-w-prose text-fg">{dish.description}</p>
         ) : null}

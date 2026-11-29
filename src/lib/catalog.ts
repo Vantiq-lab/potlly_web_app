@@ -104,6 +104,12 @@ export type Dish = {
   discountPercent: number | null
   /** ISO time the discount stops applying; null = no end. */
   discountEndsAt: string | null
+  /**
+   * The dish's own rating (`dish_ratings`): the average of each customer's
+   * latest dish review. 0 / 0 until someone rates it.
+   */
+  rating: number
+  ratingCount: number
   /** Sizes, each with its own full price; empty for a one-price dish. */
   options: DishOption[]
   /** What the size list is called ("Size", "Portion"). */
@@ -188,11 +194,18 @@ export type DishRow = {
   discount_ends_at: string | null
   options?: unknown
   options_title?: string | null
+  /** Embedded one-to-one; PostgREST may return it as an object, a 1-item array, or null. */
+  dish_ratings?: DishRatingRow | DishRatingRow[] | null
+}
+
+type DishRatingRow = {
+  rating: number | string | null
+  rating_count: number | null
 }
 
 /** Every `dishes` column `rowToDish` reads — shared by the catalog and chef stores. */
 export const DISH_COLUMNS =
-  'id, kitchen_id, name, description, price, image_url, category_slug, is_available, discount_percent, discount_ends_at, options, options_title'
+  'id, kitchen_id, name, description, price, image_url, category_slug, is_available, discount_percent, discount_ends_at, options, options_title, dish_ratings(rating, rating_count)'
 
 export function rowToKitchen(row: KitchenRow): Kitchen {
   return {
@@ -259,6 +272,9 @@ export function timingSummary(
 }
 
 export function rowToDish(row: DishRow): Dish {
+  const ratings = Array.isArray(row.dish_ratings)
+    ? row.dish_ratings[0]
+    : row.dish_ratings
   return {
     id: row.id,
     kitchenId: row.kitchen_id,
@@ -270,6 +286,8 @@ export function rowToDish(row: DishRow): Dish {
     available: row.is_available,
     discountPercent: row.discount_percent ?? null,
     discountEndsAt: row.discount_ends_at ?? null,
+    rating: Number(ratings?.rating ?? 0),
+    ratingCount: ratings?.rating_count ?? 0,
     options: parseOptions(row.options),
     optionsTitle: row.options_title?.trim() || DEFAULT_OPTIONS_TITLE,
   }

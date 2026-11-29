@@ -15,6 +15,7 @@ import { Modal } from '#/components/ui/Modal'
 import { TextArea } from '#/components/ui/Field'
 import { FormError } from '#/components/ui/FormError'
 import { STATUS_META, formatDate, formatTime } from '#/components/domain'
+import { OrderRatingCard } from '#/components/DishReviews'
 import { OrderThread } from '#/components/OrderThread'
 import {
   DetailList,
@@ -31,6 +32,7 @@ import {
 } from '#/lib/ordering'
 import type { Order } from '#/lib/ordering'
 import { cancelOrder, useLiveCustomerOrders } from '#/lib/orders-client'
+import { fetchMyDishReviews } from '#/lib/dish-reviews-server'
 import { fetchMyOrder } from '#/lib/orders-server'
 import { requireSession } from '#/lib/session'
 import { useSession } from '#/lib/useSession'
@@ -39,15 +41,18 @@ export const Route = createFileRoute('/_store/orders/$id')({
   beforeLoad: ({ context, location }) =>
     requireSession(context.session, location.href),
   loader: async ({ params }) => {
-    const order = await fetchMyOrder({ data: params.id })
+    const [order, mine] = await Promise.all([
+      fetchMyOrder({ data: params.id }),
+      fetchMyDishReviews(),
+    ])
     if (!order) throw notFound()
-    return order
+    return { order, mine }
   },
   component: OrderPage,
 })
 
 function OrderPage() {
-  const order = Route.useLoaderData()
+  const { order, mine } = Route.useLoaderData()
   useLiveCustomerOrders(useSession()?.userId)
   const [cancelling, setCancelling] = useState(false)
   const max = quotedMax(order)
@@ -164,7 +169,8 @@ function OrderPage() {
         </Card>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 flex flex-col gap-4">
+        <OrderRatingCard order={order} mine={mine} />
         <OrderThread order={order} role="customer" />
       </div>
 
