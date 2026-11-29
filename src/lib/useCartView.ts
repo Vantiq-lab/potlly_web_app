@@ -1,13 +1,24 @@
 import { useMemo } from 'react'
 import { useCart } from './cart'
 import type { PricedCartLine } from './cart'
-import { dishPrice } from './catalog'
+import {
+  dishPrice,
+  findOption,
+  hasOptions,
+  isDishAvailable,
+  optionPrice,
+} from './catalog'
 import { useCatalog } from './useCatalog'
 
 /** A cart line priced from the live catalog (mobile's `useCart` entry). */
 export interface CartViewLine extends PricedCartLine {
-  /** False when the dish is gone from the menu or marked sold out. */
+  /** False when the dish or its size is gone from the menu or marked sold out. */
   available: boolean
+  /**
+   * Why the line can't be ordered: sold out, or its size no longer matches
+   * the menu (size removed, or the dish gained sizes after it was added).
+   */
+  problem: 'sold-out' | 'choose-size' | null
 }
 
 /**
@@ -25,13 +36,23 @@ export function useCartView() {
   return useMemo(() => {
     const lines = cart.lines.map((l): CartViewLine => {
       const dish = dishes.find((d) => d.id === l.dishId)
-      if (!dish) return { ...l, available: false }
+      if (!dish) return { ...l, available: false, problem: 'sold-out' }
+      const optionId = l.optionId ?? null
+      const option = findOption(dish, optionId)
+      const problem: CartViewLine['problem'] =
+        hasOptions(dish) !== (optionId != null) || (optionId != null && !option)
+          ? 'choose-size'
+          : !isDishAvailable(dish) || (option && !option.available)
+            ? 'sold-out'
+            : null
       return {
         ...l,
         name: dish.name,
-        unitPrice: dishPrice(dish),
-        regularUnitPrice: dish.price,
-        available: dish.available,
+        optionLabel: option?.label ?? l.optionLabel,
+        unitPrice: option ? optionPrice(dish, option) : dishPrice(dish),
+        regularUnitPrice: option ? option.price : dish.price,
+        available: problem === null,
+        problem,
       }
     })
     const soldOut = lines.filter((l) => !l.available)

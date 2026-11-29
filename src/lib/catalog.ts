@@ -90,7 +90,11 @@ export type Dish = {
   kitchenId: string
   name: string
   description: string
-  /** Regular price in cents. What a customer pays now is `dishPrice(dish)`. */
+  /**
+   * Regular price in cents. What a customer pays now is `dishPrice(dish)`.
+   * For a dish with sizes it's the cheapest size's price (the database pins
+   * it), so lists, search and sorting read it as the "from" price.
+   */
   price: number
   imageUrl?: string
   categorySlug: string
@@ -100,7 +104,25 @@ export type Dish = {
   discountPercent: number | null
   /** ISO time the discount stops applying; null = no end. */
   discountEndsAt: string | null
+  /** Sizes, each with its own full price; empty for a one-price dish. */
+  options: DishOption[]
+  /** What the size list is called ("Size", "Portion"). */
+  optionsTitle: string
 }
+
+/**
+ * One size of a dish (`dishes.options`). `id` is a stable uuid kept across
+ * edits, so carts still match after the cook renames or reprices.
+ */
+export type DishOption = {
+  id: string
+  label: string
+  /** Regular price in cents; a dish discount applies on top (`optionPrice`). */
+  price: number
+  available: boolean
+}
+
+export const DEFAULT_OPTIONS_TITLE = 'Size'
 
 export type Review = {
   id: string
@@ -164,11 +186,13 @@ export type DishRow = {
   is_available: boolean
   discount_percent: number | null
   discount_ends_at: string | null
+  options?: unknown
+  options_title?: string | null
 }
 
 /** Every `dishes` column `rowToDish` reads — shared by the catalog and chef stores. */
 export const DISH_COLUMNS =
-  'id, kitchen_id, name, description, price, image_url, category_slug, is_available, discount_percent, discount_ends_at'
+  'id, kitchen_id, name, description, price, image_url, category_slug, is_available, discount_percent, discount_ends_at, options, options_title'
 
 export function rowToKitchen(row: KitchenRow): Kitchen {
   return {
@@ -246,7 +270,26 @@ export function rowToDish(row: DishRow): Dish {
     available: row.is_available,
     discountPercent: row.discount_percent ?? null,
     discountEndsAt: row.discount_ends_at ?? null,
+    options: parseOptions(row.options),
+    optionsTitle: row.options_title?.trim() || DEFAULT_OPTIONS_TITLE,
   }
+}
+
+/** `dishes.options` is normalised by a trigger; this only guards the shape. */
+function parseOptions(raw: unknown): DishOption[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((o): DishOption[] => {
+    if (!o || typeof o !== 'object') return []
+    const { id, label, price, available } = o as Record<string, unknown>
+    if (
+      typeof id !== 'string' ||
+      typeof label !== 'string' ||
+      typeof price !== 'number'
+    ) {
+      return []
+    }
+    return [{ id, label, price, available: available !== false }]
+  })
 }
 
 // --- discounts ------------------------------------------------------------
@@ -276,6 +319,59 @@ export function dishPrice(
   return percent == null
     ? dish.price
     : Math.round((dish.price * (100 - percent)) / 100)
+}
+
+// --- sizes ----------------------------------------------------------------
+
+export function hasOptions(dish: Pick<Dish, 'options'>): boolean {
+  return dish.options.length > 0
+}
+
+/**
+ * What a customer pays for one of this size at `now`: the dish's discount
+ * applied to the size's price, as `place_order()` does.
+ */
+export function optionPrice(
+  dish: Discountable,
+  option: Pick<DishOption, 'price'>,
+  now: number = Date.now(),
+): number {
+  return dishPrice({ ...dish, price: option.price }, now)
+}
+
+export function findOption(
+  dish: Pick<Dish, 'options'>,
+  optionId: string | null | undefined,
+) {
+  return optionId ? dish.options.find((o) => o.id === optionId) : undefined
+}
+
+/**
+ * The sizes a "From" price is quoted over: the ones in stock, or every size
+ * when all are sold out.
+ */
+export function quotedOptions<
+  T extends Pick<DishOption, 'price' | 'available'>,
+>(options: T[]): T[] {
+  const open = options.filter((o) => o.available)
+  return open.length ? open : options
+}
+
+/**
+ * The "From" price of a size list: the cheapest size in stock, or the
+ * cheapest overall when all are sold out. Mirrors `dishes_normalize_options`,
+ * which pins `dishes.price` to it. Change both together.
+ */
+export function fromPriceCents(
+  options: Pick<DishOption, 'price' | 'available'>[],
+): number | undefined {
+  const prices = quotedOptions(options).map((o) => o.price)
+  return prices.length ? Math.min(...prices) : undefined
+}
+
+/** The sizes a customer can pick right now. */
+export function availableOptions(dish: Pick<Dish, 'options'>): DishOption[] {
+  return dish.options.filter((o) => o.available)
 }
 
 /** A row of the `kitchen_reviews` view — the anonymised read side of `reviews`. */
@@ -311,8 +407,10 @@ export function rowToReview(row: ReviewRow): Review {
 
 // --- lookups ------------------------------------------------------------
 
+/** Orderable now: the cook's switch is on and, for a sized dish, a size is left. */
 export function isDishAvailable(dish: Dish): boolean {
-  return dish.available !== false
+  if (dish.available === false) return false
+  return !hasOptions(dish) || dish.options.some((o) => o.available)
 }
 
 export function getKitchen(

@@ -35,6 +35,10 @@ export type OrderItem = {
   lineTotal: number
   /** Regular unit price when a discount applied at order time, else null. */
   listPrice: number | null
+  /** The size chosen (`dishes.options` id), or null for a one-price dish. */
+  optionId: string | null
+  /** The size's label at order time ("Small Tray"); empty for a one-price dish. */
+  optionLabel: string
 }
 
 export type Order = {
@@ -85,6 +89,8 @@ export type OrderItemRow = {
   quantity: number
   line_total: number
   list_price: number | null
+  option_id?: string | null
+  option_label?: string | null
 }
 
 export type OrderRow = {
@@ -122,7 +128,7 @@ export type OrderRow = {
 }
 
 export const ORDER_COLUMNS =
-  'id, code, kitchen_id, kitchen_name, status, fulfillment, timing, scheduled_for, ready_by, customer_name, customer_phone, delivery_address, delivery_city, note, subtotal, delivery_fee, delivery_fee_max, total, payment_method, paid_at, pickup_address, etransfer_email, kitchen_note, cancelled_by, cancel_reason, created_at, responded_at, completed_at, cancelled_at, order_items(id, dish_id, name, unit_price, quantity, line_total, list_price)'
+  'id, code, kitchen_id, kitchen_name, status, fulfillment, timing, scheduled_for, ready_by, customer_name, customer_phone, delivery_address, delivery_city, note, subtotal, delivery_fee, delivery_fee_max, total, payment_method, paid_at, pickup_address, etransfer_email, kitchen_note, cancelled_by, cancel_reason, created_at, responded_at, completed_at, cancelled_at, order_items(id, dish_id, name, unit_price, quantity, line_total, list_price, option_id, option_label)'
 
 export function rowToOrder(
   row: OrderRow,
@@ -167,6 +173,8 @@ export function rowToOrder(
           quantity: i.quantity,
           lineTotal: i.line_total,
           listPrice: i.list_price ?? null,
+          optionId: i.option_id ?? null,
+          optionLabel: i.option_label ?? '',
         }))
       : fallbackItems,
   }
@@ -175,7 +183,8 @@ export function rowToOrder(
 /** What the app sends to `place_order()`. */
 export type OrderRequest = {
   kitchenId: string
-  items: { dishId: string; quantity: number }[]
+  /** `optionId` is the chosen size; required for a dish with sizes. */
+  items: { dishId: string; optionId: string | null; quantity: number }[]
   fulfillment: Fulfillment
   timing: OrderTiming
   scheduledFor?: Date
@@ -190,7 +199,11 @@ export type OrderRequest = {
 export function orderRequestToPayload(r: OrderRequest) {
   return {
     kitchen_id: r.kitchenId,
-    items: r.items.map((i) => ({ dish_id: i.dishId, quantity: i.quantity })),
+    items: r.items.map((i) => ({
+      dish_id: i.dishId,
+      option_id: i.optionId,
+      quantity: i.quantity,
+    })),
     fulfillment: r.fulfillment,
     timing: r.timing,
     scheduled_for:
@@ -202,6 +215,13 @@ export function orderRequestToPayload(r: OrderRequest) {
     note: r.note ?? null,
     payment_method: r.paymentMethod,
   }
+}
+
+/** "Jollof Rice · Small Tray": the dish name with the size, when there is one. */
+export function itemTitle(
+  item: Pick<OrderItem, 'name' | 'optionLabel'>,
+): string {
+  return item.optionLabel ? `${item.name} · ${item.optionLabel}` : item.name
 }
 
 // --- status --------------------------------------------------------------

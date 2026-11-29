@@ -4,10 +4,14 @@
  * (kitchen + dishes + mutations) lives in `src/stores/chef-menu-store.ts`,
  * reached through `useChefMenu()`.
  */
-import { activeDiscount } from './catalog'
+import {
+  activeDiscount,
+  DEFAULT_OPTIONS_TITLE,
+  fromPriceCents,
+} from './catalog'
 import type { Dish } from './catalog'
 import { CATEGORIES } from './catalog-constants'
-import { priceInputFromCents } from './format'
+import { centsFromInput, priceInputFromCents } from './format'
 
 /** How long a new discount runs. `keep` = the end time the dish already has. */
 export type DiscountEnd = 'none' | 'today' | '3days' | '7days' | 'keep'
@@ -16,6 +20,30 @@ export type DiscountEnd = 'none' | 'today' | '3days' | '7days' | 'keep'
 export const DISCOUNT_MIN = 5
 export const DISCOUNT_MAX = 90
 export const DISCOUNT_PRESETS = [10, 15, 20, 25, 30, 50] as const
+
+/** Bounds enforced by `dishes_normalize_options` in the database. */
+export const MAX_OPTIONS = 10
+export const OPTION_LABEL_MAX = 40
+export const OPTIONS_TITLE_MAX = 30
+
+/** One size row in the editor. */
+export type OptionDraft = {
+  /** React key; stable for the life of the form. */
+  key: string
+  /** The saved option's id; absent for a new row (the database assigns one). */
+  id?: string
+  label: string
+  /** Raw dollar text, like `DishDraft.price`. */
+  price: string
+  available: boolean
+}
+
+let draftKeySeq = 0
+
+export function newOptionDraft(): OptionDraft {
+  draftKeySeq += 1
+  return { key: `new-${draftKeySeq}`, label: '', price: '', available: true }
+}
 
 export type DishDraft = {
   name: string
@@ -32,6 +60,12 @@ export type DishDraft = {
   discountEnd: DiscountEnd
   /** The dish's current end time, used when `discountEnd` is `keep`. */
   discountEndsAt: string | null
+  /** Sold in sizes. While on, `options` replaces `price`. */
+  hasSizes: boolean
+  /** Kept while `hasSizes` is off, so toggling back doesn't lose typing. */
+  options: OptionDraft[]
+  /** Raw list name; blank saves as the default ("Size"). */
+  optionsTitle: string
 }
 
 export const EMPTY_DRAFT: DishDraft = {
@@ -44,6 +78,9 @@ export const EMPTY_DRAFT: DishDraft = {
   discountPercent: '',
   discountEnd: 'none',
   discountEndsAt: null,
+  hasSizes: false,
+  options: [],
+  optionsTitle: '',
 }
 
 export function draftFromDish(dish: Dish): DishDraft {
@@ -60,6 +97,16 @@ export function draftFromDish(dish: Dish): DishDraft {
     discountPercent: percent != null ? String(percent) : '',
     discountEnd: percent != null && dish.discountEndsAt ? 'keep' : 'none',
     discountEndsAt: percent != null ? dish.discountEndsAt : null,
+    hasSizes: dish.options.length > 0,
+    options: dish.options.map((o) => ({
+      key: o.id,
+      id: o.id,
+      label: o.label,
+      price: priceInputFromCents(o.price),
+      available: o.available,
+    })),
+    optionsTitle:
+      dish.optionsTitle === DEFAULT_OPTIONS_TITLE ? '' : dish.optionsTitle,
   }
 }
 
@@ -114,4 +161,69 @@ export function draftDiscountColumns(draft: DishDraft): {
         discount_percent: percent,
         discount_ends_at: draftDiscountEndsAt(draft),
       }
+}
+
+/**
+ * Why the draft's sizes can't be saved, or null when they can (or the dish
+ * has one price). Mirrors `dishes_normalize_options`.
+ */
+export function draftOptionsError(draft: DishDraft): string | null {
+  if (!draft.hasSizes) return null
+  if (draft.options.length === 0) return 'Add at least one size'
+  if (draft.options.length > MAX_OPTIONS)
+    return `A dish can have up to ${MAX_OPTIONS} sizes`
+  if (draft.optionsTitle.trim().length > OPTIONS_TITLE_MAX) {
+    return `The list name can be up to ${OPTIONS_TITLE_MAX} characters`
+  }
+  const seen = new Set<string>()
+  for (const option of draft.options) {
+    const label = option.label.trim()
+    if (!label) return 'Give every size a name'
+    if (label.length > OPTION_LABEL_MAX) {
+      return `Size names can be up to ${OPTION_LABEL_MAX} characters`
+    }
+    if (seen.has(label.toLowerCase())) return `Two sizes are called “${label}”`
+    seen.add(label.toLowerCase())
+    if (!((centsFromInput(option.price) ?? 0) > 0))
+      return `Add a price for ${label}`
+  }
+  return null
+}
+
+/**
+ * The draft's "From" price in cents (`fromPriceCents`: cheapest size in stock,
+ * else cheapest overall), or undefined when no size is priced yet.
+ */
+export function draftLowestOptionPrice(draft: DishDraft): number | undefined {
+  return fromPriceCents(
+    draft.options.flatMap((o) => {
+      const price = centsFromInput(o.price)
+      return price != null && price > 0
+        ? [{ price, available: o.available }]
+        : []
+    }),
+  )
+}
+
+/**
+ * The `dishes` size columns the draft saves to. With sizes, `price` is the
+ * cheapest one — the database pins it the same way.
+ */
+export function draftOptionsColumns(draft: DishDraft): {
+  options: { id?: string; label: string; price: number; available: boolean }[]
+  options_title: string | null
+  price?: number
+} {
+  if (!draft.hasSizes) return { options: [], options_title: null }
+  const lowest = draftLowestOptionPrice(draft)
+  return {
+    options: draft.options.map((o) => ({
+      ...(o.id ? { id: o.id } : {}),
+      label: o.label.trim(),
+      price: centsFromInput(o.price) ?? 0,
+      available: o.available,
+    })),
+    options_title: draft.optionsTitle.trim() || null,
+    ...(lowest != null ? { price: lowest } : {}),
+  }
 }

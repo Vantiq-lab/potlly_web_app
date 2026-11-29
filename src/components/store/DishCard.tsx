@@ -4,6 +4,7 @@ import { CATEGORY_ICONS, FoodThumb, Rating, toneFor } from '../domain'
 import { DiscountBadge, DishPrice } from '../DishPrice'
 import { SaveButton } from './SaveButton'
 import { useCart } from '#/lib/cart'
+import { hasOptions, isDishAvailable } from '#/lib/catalog'
 import type { Dish, Kitchen } from '#/lib/catalog'
 
 /** Vertical dish card (image, name, kitchen, ETA, rating) used on menus and search results. */
@@ -81,7 +82,18 @@ export function DishCard({
         </div>
         <div className="mt-auto flex items-center justify-between pt-3">
           <DishPrice dish={dish} className="text-sm" />
-          {dish.available ? (
+          {!isDishAvailable(dish) ? (
+            <span className="text-xs font-medium text-fg-subtle">Sold out</span>
+          ) : hasOptions(dish) ? (
+            // A sized dish can't be added in one tap: pick the size on its page.
+            <Link
+              {...linkProps}
+              aria-label={`Choose a size for ${dish.name}`}
+              className="flex h-8 items-center gap-1 rounded-full bg-brand px-3 text-xs font-semibold text-on-brand transition-transform duration-200 hover:bg-brand-strong active:scale-95"
+            >
+              Choose
+            </Link>
+          ) : (
             <button
               type="button"
               onClick={() => add(dish, kitchen)}
@@ -90,8 +102,6 @@ export function DishCard({
             >
               <PlusIcon size={15} weight="bold" />
             </button>
-          ) : (
-            <span className="text-xs font-medium text-fg-subtle">Sold out</span>
           )}
         </div>
       </div>

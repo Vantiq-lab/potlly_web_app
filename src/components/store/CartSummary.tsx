@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { HandbagIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react'
 import { Card } from '../ui/Card'
 import { ButtonLink } from '../ui/Button'
+import { cartLineKey } from '#/lib/cart'
 import { useCartView } from '#/lib/useCartView'
 import { formatPrice } from '#/lib/format'
 
@@ -38,10 +39,19 @@ export function CartSummary({
       ) : null}
       <ul className="mt-4 divide-y divide-line">
         {cart.lines.map((l) => (
-          <li key={l.dishId} className="flex items-center gap-3 py-3">
+          <li key={cartLineKey(l)} className="flex items-center gap-3 py-3">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm text-fg">{l.name}</span>
-              {!l.available ? (
+              {l.optionLabel ? (
+                <span className="block truncate text-xs text-fg-muted">
+                  {l.optionLabel}
+                </span>
+              ) : null}
+              {l.problem === 'choose-size' ? (
+                <span className="block text-xs font-medium text-negative">
+                  Sizes changed. Remove it and add it again.
+                </span>
+              ) : l.problem === 'sold-out' ? (
                 <span className="block text-xs font-medium text-negative">
                   Sold out. Remove it to continue.
                 </span>
@@ -67,7 +77,9 @@ export function CartSummary({
               <button
                 type="button"
                 aria-label={`Remove one ${l.name}`}
-                onClick={() => cart.setQuantity(l.dishId, l.quantity - 1)}
+                onClick={() =>
+                  cart.setQuantity(l.dishId, l.optionId ?? null, l.quantity - 1)
+                }
                 className="flex size-7 items-center justify-center text-fg-muted hover:text-fg"
               >
                 <MinusIcon size={12} />
@@ -78,7 +90,9 @@ export function CartSummary({
               <button
                 type="button"
                 aria-label={`Add one ${l.name}`}
-                onClick={() => cart.setQuantity(l.dishId, l.quantity + 1)}
+                onClick={() =>
+                  cart.setQuantity(l.dishId, l.optionId ?? null, l.quantity + 1)
+                }
                 className="flex size-7 items-center justify-center text-fg-muted hover:text-fg"
               >
                 <PlusIcon size={12} />

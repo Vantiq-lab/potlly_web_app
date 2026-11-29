@@ -178,6 +178,7 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
         kitchenId: kitchen.id,
         items: cart.lines.map((l) => ({
           dishId: l.dishId,
+          optionId: l.optionId ?? null,
           quantity: l.quantity,
         })),
         fulfillment,
@@ -243,7 +244,7 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
           <FormError message={error} />
           {soldOut.length ? (
             <FormError
-              message={`Sold out now: ${soldOut.map((l) => l.name).join(', ')}. Remove ${soldOut.length === 1 ? 'it' : 'them'} to continue.`}
+              message={`Sold out now: ${soldOut.map((l) => (l.optionLabel ? `${l.name} · ${l.optionLabel}` : l.name)).join(', ')}. Remove ${soldOut.length === 1 ? 'it' : 'them'} to continue.`}
             />
           ) : null}
 

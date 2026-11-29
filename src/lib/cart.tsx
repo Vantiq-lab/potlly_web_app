@@ -9,8 +9,8 @@ import {
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useRouter } from '@tanstack/react-router'
-import { dishPrice } from './catalog'
-import type { Dish, Kitchen } from './catalog'
+import { dishPrice, hasOptions, optionPrice } from './catalog'
+import type { Dish, DishOption, Kitchen } from './catalog'
 
 /**
  * One-kitchen cart, persisted in localStorage (mobile: cart-store, persisted with
@@ -19,11 +19,18 @@ import type { Dish, Kitchen } from './catalog'
  */
 export interface CartLine {
   dishId: string
+  /**
+   * The chosen size, or null for a one-price dish. Two sizes of one dish are
+   * two lines. Missing on carts saved before sizes shipped (read as null).
+   */
+  optionId?: string | null
+  /** The size's label when added ("Small Tray"). */
+  optionLabel?: string
   name: string
   /** Price when added. Display reads the live price from the fields below. */
   unitPrice: number
   quantity: number
-  /** Regular price in cents. Missing on carts saved before discounts shipped. */
+  /** Regular price in cents (of the size, for a sized dish). Missing on carts saved before discounts shipped. */
   price?: number
   discountPercent?: number | null
   discountEndsAt?: string | null
@@ -44,6 +51,7 @@ type KitchenRef = Pick<Kitchen, 'id' | 'name'>
 
 interface PendingSwitch {
   dish: Dish
+  option: DishOption | undefined
   kitchen: KitchenRef
   quantity: number
 }
@@ -51,15 +59,35 @@ interface PendingSwitch {
 interface CartApi extends Omit<CartState, 'lines'> {
   lines: PricedCartLine[]
   count: number
-  /** Adds to the cart; a dish from another kitchen waits in `pendingSwitch` for confirmation. */
-  add: (dish: Dish, kitchen: KitchenRef, quantity?: number) => void
+  /**
+   * Adds to the cart; a dish from another kitchen waits in `pendingSwitch` for
+   * confirmation. A dish with sizes needs `option` and is ignored without one.
+   */
+  add: (
+    dish: Dish,
+    kitchen: KitchenRef,
+    quantity?: number,
+    option?: DishOption,
+  ) => void
   /** Set when the customer tried to add a dish from a different kitchen. */
   pendingSwitch: PendingSwitch | null
   confirmSwitch: () => void
   cancelSwitch: () => void
-  setQuantity: (dishId: string, quantity: number) => void
+  setQuantity: (
+    dishId: string,
+    optionId: string | null,
+    quantity: number,
+  ) => void
   clear: () => void
 }
+
+/** Identifies a cart line: dish + size. */
+export function cartLineKey(l: Pick<CartLine, 'dishId' | 'optionId'>): string {
+  return `${l.dishId}/${l.optionId ?? ''}`
+}
+
+const sameLine = (l: CartLine, dishId: string, optionId: string | null) =>
+  l.dishId === dishId && (l.optionId ?? null) === optionId
 
 const STORAGE_KEY = 'potlly.cart'
 const empty: CartState = { kitchenId: null, kitchenName: null, lines: [] }
@@ -98,11 +126,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   /** Adds to `base`, which is the current cart or an empty one when switching kitchens. */
   const addTo = useCallback(
-    (base: CartState, dish: Dish, kitchen: KitchenRef, quantity: number) => {
-      const existing = base.lines.find((l) => l.dishId === dish.id)
+    (
+      base: CartState,
+      dish: Dish,
+      option: DishOption | undefined,
+      kitchen: KitchenRef,
+      quantity: number,
+    ) => {
+      const optionId = option?.id ?? null
+      const existing = base.lines.find((l) => sameLine(l, dish.id, optionId))
       const lines = existing
         ? base.lines.map((l) =>
-            l.dishId === dish.id
+            sameLine(l, dish.id, optionId)
               ? { ...l, quantity: l.quantity + quantity }
               : l,
           )
@@ -110,20 +145,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
             ...base.lines,
             {
               dishId: dish.id,
+              optionId,
+              optionLabel: option?.label,
               name: dish.name,
-              unitPrice: dishPrice(dish),
-              price: dish.price,
+              unitPrice: option ? optionPrice(dish, option) : dishPrice(dish),
+              price: option ? option.price : dish.price,
               discountPercent: dish.discountPercent,
               discountEndsAt: dish.discountEndsAt,
               quantity,
             },
           ]
       persist({ kitchenId: kitchen.id, kitchenName: kitchen.name, lines })
+      const title = option ? `${dish.name} · ${option.label}` : dish.name
       // One id so quick repeat adds update this toast instead of stacking.
       toast.success(
-        quantity > 1
-          ? `Added ${quantity} × ${dish.name}`
-          : `Added ${dish.name}`,
+        quantity > 1 ? `Added ${quantity} × ${title}` : `Added ${title}`,
         {
           id: 'cart-add',
           description: `From ${kitchen.name}`,
@@ -139,14 +175,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // Mobile cart-store rule: one kitchen per cart; switching asks before clearing.
   const add = useCallback(
-    (dish: Dish, kitchen: KitchenRef, quantity = 1) => {
+    (dish: Dish, kitchen: KitchenRef, quantity = 1, option?: DishOption) => {
+      if (hasOptions(dish) && !option) return
       if (state.lines.length && state.kitchenId !== dish.kitchenId) {
-        setPendingSwitch({ dish, kitchen, quantity })
+        setPendingSwitch({ dish, option, kitchen, quantity })
         return
       }
       addTo(
         state.kitchenId === dish.kitchenId ? state : empty,
         dish,
+        option,
         kitchen,
         quantity,
       )
@@ -159,6 +197,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       addTo(
         empty,
         pendingSwitch.dish,
+        pendingSwitch.option,
         pendingSwitch.kitchen,
         pendingSwitch.quantity,
       )
@@ -169,9 +208,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const cancelSwitch = useCallback(() => setPendingSwitch(null), [])
 
   const setQuantity = useCallback(
-    (dishId: string, quantity: number) => {
+    (dishId: string, optionId: string | null, quantity: number) => {
       const lines = state.lines
-        .map((l) => (l.dishId === dishId ? { ...l, quantity } : l))
+        .map((l) => (sameLine(l, dishId, optionId) ? { ...l, quantity } : l))
         .filter((l) => l.quantity > 0)
       persist(lines.length ? { ...state, lines } : empty)
     },
@@ -186,6 +225,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const regular = l.price ?? l.unitPrice
       return {
         ...l,
+        optionId: l.optionId ?? null,
         regularUnitPrice: regular,
         unitPrice: dishPrice({
           price: regular,

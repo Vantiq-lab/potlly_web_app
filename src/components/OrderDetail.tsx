@@ -70,7 +70,14 @@ export function OrderItemsCard({ order }: { order: Order }) {
             <span className="w-6 text-fg-muted tabular-nums">
               {i.quantity}×
             </span>
-            <span className="flex-1 text-fg">{i.name}</span>
+            <span className="flex-1 text-fg">
+              {i.name}
+              {i.optionLabel ? (
+                <span className="block text-xs text-fg-muted">
+                  {i.optionLabel}
+                </span>
+              ) : null}
+            </span>
             {/* Stored order values only: never recompute from today's dishes. */}
             {i.listPrice != null && i.listPrice * i.quantity > i.lineTotal ? (
               <span className="text-fg-muted line-through tabular-nums">

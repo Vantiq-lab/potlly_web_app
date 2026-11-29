@@ -4,6 +4,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import {
   ArrowLeftIcon,
   ImageSquareIcon,
+  PlusIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
 import { PageHeader } from '#/components/ui/PageHeader'
@@ -17,10 +18,15 @@ import {
   DISCOUNT_MIN,
   DISCOUNT_PRESETS,
   EMPTY_DRAFT,
+  MAX_OPTIONS,
+  OPTIONS_TITLE_MAX,
+  OPTION_LABEL_MAX,
   draftDiscountEndsAt,
   draftDiscountPercent,
+  draftOptionsError,
+  newOptionDraft,
 } from '#/lib/chef-menu'
-import type { DiscountEnd } from '#/lib/chef-menu'
+import type { DiscountEnd, OptionDraft } from '#/lib/chef-menu'
 import { cx } from '#/lib/cx'
 import {
   centsFromInput,
@@ -48,6 +54,36 @@ function DishForm() {
   )
   const [available, setAvailable] = useState(dish?.available ?? true)
   const cents = centsFromInput(price)
+
+  // Sizes (mobile: the "Sold in sizes" section). The mock dishes have none.
+  const [hasSizes, setHasSizes] = useState(false)
+  const [options, setOptions] = useState<OptionDraft[]>([])
+  const [optionsTitle, setOptionsTitle] = useState('')
+  const optionsError = draftOptionsError({
+    ...EMPTY_DRAFT,
+    hasSizes,
+    options,
+    optionsTitle,
+  })
+  function toggleSizes(on: boolean) {
+    setHasSizes(on)
+    if (on && options.length === 0)
+      setOptions([newOptionDraft(), newOptionDraft()])
+  }
+  function updateOption(key: string, patch: Partial<OptionDraft>) {
+    setOptions((all) =>
+      all.map((o) => (o.key === key ? { ...o, ...patch } : o)),
+    )
+  }
+  // What the sale preview prices: each size, or the one price.
+  const salePrices = hasSizes
+    ? options.flatMap((o) => {
+        const c = centsFromInput(o.price)
+        return c ? [{ label: o.label.trim() || 'Size', cents: c }] : []
+      })
+    : cents !== undefined
+      ? [{ label: '', cents }]
+      : []
 
   // An expired sale loads as "not on sale", so saving clears it (as on mobile).
   const livePercent = dish
@@ -99,7 +135,11 @@ function DishForm() {
               </Button>
             ) : null}
             <Button
-              disabled={(price !== '' && cents === undefined) || saleBlocksSave}
+              disabled={
+                (hasSizes
+                  ? optionsError !== null
+                  : price !== '' && cents === undefined) || saleBlocksSave
+              }
             >
               Save dish
             </Button>
@@ -119,24 +159,118 @@ function DishForm() {
             defaultValue={dish?.description}
             hint="What's in it, how spicy it is, and anything customers should know about allergens."
           />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              label="Price (CAD)"
-              inputMode="decimal"
-              value={price}
-              onChange={(e) => setPrice(sanitizePriceInput(e.target.value))}
-              placeholder="24.50"
-              error={
-                price !== '' && cents === undefined
-                  ? 'Enter a price like 24.50'
-                  : undefined
-              }
+          {hasSizes ? null : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                label="Price (CAD)"
+                inputMode="decimal"
+                value={price}
+                onChange={(e) => setPrice(sanitizePriceInput(e.target.value))}
+                placeholder="24.50"
+                error={
+                  price !== '' && cents === undefined
+                    ? 'Enter a price like 24.50'
+                    : undefined
+                }
+              />
+            </div>
+          )}
+
+          <div className="flex flex-col gap-4 border-t border-line pt-4">
+            <Toggle
+              label="Sold in sizes"
+              description="Like a 2.2L bowl, small tray and large tray, each with its own price."
+              checked={hasSizes}
+              onChange={toggleSizes}
             />
-            <TextField
-              label="Portion"
-              defaultValue={dish?.portion}
-              placeholder="1 litre, 2 wraps, 6 sticks"
-            />
+            {hasSizes ? (
+              <>
+                <TextField
+                  label="List name (optional)"
+                  value={optionsTitle}
+                  onChange={(e) => setOptionsTitle(e.target.value)}
+                  maxLength={OPTIONS_TITLE_MAX}
+                  placeholder="Size"
+                />
+                {options.map((o, i) => (
+                  <div
+                    key={o.key}
+                    className="flex flex-col gap-3 rounded-tile border border-line p-3"
+                  >
+                    <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                      <TextField
+                        label={`Size ${i + 1}`}
+                        value={o.label}
+                        onChange={(e) =>
+                          updateOption(o.key, { label: e.target.value })
+                        }
+                        maxLength={OPTION_LABEL_MAX}
+                        placeholder={
+                          i === 0
+                            ? 'Small Tray'
+                            : i === 1
+                              ? 'Large Tray'
+                              : 'Name'
+                        }
+                      />
+                      <TextField
+                        label="Price (CAD)"
+                        inputMode="decimal"
+                        value={o.price}
+                        onChange={(e) =>
+                          updateOption(o.key, {
+                            price: sanitizePriceInput(e.target.value),
+                          })
+                        }
+                        placeholder="60"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <label className="inline-flex items-center gap-2 text-sm text-fg-muted">
+                        <input
+                          type="checkbox"
+                          checked={!o.available}
+                          onChange={(e) =>
+                            updateOption(o.key, {
+                              available: !e.target.checked,
+                            })
+                          }
+                          className="accent-brand"
+                        />
+                        Sold out
+                      </label>
+                      <Button
+                        variant="ghost"
+                        icon={<TrashIcon size={14} />}
+                        onClick={() =>
+                          setOptions((all) =>
+                            all.filter((x) => x.key !== o.key),
+                          )
+                        }
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {options.length < MAX_OPTIONS ? (
+                  <Button
+                    variant="secondary"
+                    icon={<PlusIcon size={14} />}
+                    onClick={() =>
+                      setOptions((all) => [...all, newOptionDraft()])
+                    }
+                    className="self-start"
+                  >
+                    Add size
+                  </Button>
+                ) : null}
+                <p className="text-xs text-fg-muted">
+                  {optionsError ??
+                    'Customers pick one. Your menu shows the lowest price as "From".'}
+                </p>
+              </>
+            ) : null}
           </div>
           <SelectField
             label="Category"
@@ -217,14 +351,20 @@ function DishForm() {
                     </p>
                   ) : null}
                 </div>
-                {percent !== undefined && cents !== undefined ? (
-                  <p className="rounded-tile bg-brand-soft px-3 py-2 text-sm text-fg">
-                    Customers pay{' '}
-                    <strong className="text-brand">
-                      {formatPrice(Math.round((cents * (100 - percent)) / 100))}
-                    </strong>{' '}
-                    instead of {formatPrice(cents)}.
-                  </p>
+                {percent !== undefined && salePrices.length ? (
+                  <div className="flex flex-col gap-1 rounded-tile bg-brand-soft px-3 py-2 text-sm text-fg">
+                    {salePrices.map((p, i) => (
+                      <p key={`${i}-${p.label}`}>
+                        {p.label ? `${p.label}: customers` : 'Customers'} pay{' '}
+                        <strong className="text-brand">
+                          {formatPrice(
+                            Math.round((p.cents * (100 - percent)) / 100),
+                          )}
+                        </strong>{' '}
+                        instead of {formatPrice(p.cents)}.
+                      </p>
+                    ))}
+                  </div>
                 ) : null}
               </>
             ) : null}

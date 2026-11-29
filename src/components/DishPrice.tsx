@@ -1,14 +1,17 @@
-import { activeDiscount, dishPrice } from '#/lib/catalog'
+import { activeDiscount, dishPrice, quotedOptions } from '#/lib/catalog'
 import type { Dish } from '#/lib/catalog'
 import { formatPrice } from '#/lib/format'
 import { cx } from '#/lib/cx'
 
-type Priced = Pick<Dish, 'price' | 'discountPercent' | 'discountEndsAt'>
+type Priced = Pick<Dish, 'price' | 'discountPercent' | 'discountEndsAt'> &
+  Partial<Pick<Dish, 'options'>>
 
 /**
  * A dish's price as a customer sees it: the sale price in brand red, then the
  * struck-through regular price while a discount is running. Without a
- * discount it's the plain price in the normal text colour.
+ * discount it's the plain price in the normal text colour. A dish whose sizes
+ * in stock cost different amounts reads "From $25.00" (`price` is the
+ * cheapest of them).
  */
 export function DishPrice({
   dish,
@@ -22,6 +25,8 @@ export function DishPrice({
   wasClassName?: string
 }) {
   const discounted = activeDiscount(dish) != null
+  const quoted = quotedOptions(dish.options ?? [])
+  const ranged = new Set(quoted.map((o) => o.price)).size > 1
   return (
     <span className="inline-flex items-baseline gap-1.5 tabular-nums">
       <span
@@ -31,6 +36,7 @@ export function DishPrice({
           className,
         )}
       >
+        {ranged ? 'From ' : ''}
         {formatPrice(dishPrice(dish) * quantity)}
       </span>
       {discounted ? (

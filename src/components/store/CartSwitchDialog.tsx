@@ -23,7 +23,10 @@ export function CartSwitchDialog() {
     >
       <p className="text-sm text-fg-muted">
         Adding{' '}
-        <span className="font-medium text-fg">{pendingSwitch?.dish.name}</span>
+        <span className="font-medium text-fg">
+          {pendingSwitch?.dish.name}
+          {pendingSwitch?.option ? ` · ${pendingSwitch.option.label}` : ''}
+        </span>
         {pendingSwitch ? ` from ${pendingSwitch.kitchen.name}` : ''} will remove
         what's in your cart now.
       </p>
