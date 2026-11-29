@@ -143,6 +143,7 @@ export function useKitchenOrders({
         {
           status: 'accepted',
           readyBy: result.readyBy ?? order.scheduledFor,
+          promisedReadyBy: result.readyBy ?? order.scheduledFor,
           deliveryFee: result.finalFee ?? order.deliveryFee,
         },
         () =>
@@ -183,6 +184,22 @@ export function useKitchenOrders({
         () =>
           rpc('cancel_order', { order_id: order.id, reason: reason.trim() }),
         () => toastOrder(order, 'cancelled'),
+      ),
+    /** Push the ready time back (accepted or preparing, up to 3 times). The server posts the delay message. */
+    delay: (order: Order, minutes: number, note: string) =>
+      act(
+        order,
+        {},
+        () =>
+          rpc('delay_order', {
+            p_order_id: order.id,
+            p_minutes: minutes,
+            p_note: note.trim() || null,
+          }),
+        () =>
+          toast(`${order.code}: customer told you're running late`, {
+            id: `order-${order.code}`,
+          }),
       ),
     setPaid: (order: Order, paid: boolean) =>
       act(

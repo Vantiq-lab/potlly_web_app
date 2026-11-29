@@ -155,10 +155,20 @@ function Row({
 
 /** "Pre-order for Nov 7, 1:00 PM", "Ready by 6:00 PM" or "As soon as possible". */
 export function timingLabel(
-  order: Pick<Order, 'scheduledFor' | 'readyBy'>,
+  order: Pick<
+    Order,
+    'scheduledFor' | 'readyBy' | 'promisedReadyBy' | 'delayCount'
+  >,
 ): string {
   if (order.scheduledFor)
     return `Pre-order for ${formatDate(order.scheduledFor)}, ${formatTime(order.scheduledFor)}`
-  if (order.readyBy) return `Ready by ${formatTime(order.readyBy)}`
+  if (order.readyBy) {
+    // A delay moves `readyBy`; keep the original promise visible.
+    const was =
+      order.delayCount > 0 && order.promisedReadyBy
+        ? ` (was ${formatTime(order.promisedReadyBy)})`
+        : ''
+    return `Ready by ${formatTime(order.readyBy)}${was}`
+  }
   return 'As soon as possible'
 }

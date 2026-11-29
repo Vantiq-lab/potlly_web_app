@@ -51,8 +51,12 @@ export type Order = {
   timing: OrderTiming
   /** ISO — scheduled orders only. */
   scheduledFor: string | null
-  /** ISO — the kitchen's promise, set on accept. */
+  /** ISO — when it will be ready now: the kitchen's promise, or its revised time after a delay. */
   readyBy: string | null
+  /** ISO — the original promise set on accept. Points are scored against this one. */
+  promisedReadyBy: string | null
+  /** How many times the kitchen has pushed the ready time back (max 3). */
+  delayCount: number
   customerName: string
   /** Empty once the customer's account has been deleted (contact details are redacted). */
   customerPhone: string
@@ -103,6 +107,8 @@ export type OrderRow = {
   timing: OrderTiming
   scheduled_for: string | null
   ready_by: string | null
+  revised_ready_by?: string | null
+  delay_count?: number | null
   customer_name: string
   customer_phone: string | null
   delivery_address: string | null
@@ -128,7 +134,7 @@ export type OrderRow = {
 }
 
 export const ORDER_COLUMNS =
-  'id, code, kitchen_id, kitchen_name, status, fulfillment, timing, scheduled_for, ready_by, customer_name, customer_phone, delivery_address, delivery_city, note, subtotal, delivery_fee, delivery_fee_max, total, payment_method, paid_at, pickup_address, etransfer_email, kitchen_note, cancelled_by, cancel_reason, created_at, responded_at, completed_at, cancelled_at, order_items(id, dish_id, name, unit_price, quantity, line_total, list_price, option_id, option_label)'
+  'id, code, kitchen_id, kitchen_name, status, fulfillment, timing, scheduled_for, ready_by, revised_ready_by, delay_count, customer_name, customer_phone, delivery_address, delivery_city, note, subtotal, delivery_fee, delivery_fee_max, total, payment_method, paid_at, pickup_address, etransfer_email, kitchen_note, cancelled_by, cancel_reason, created_at, responded_at, completed_at, cancelled_at, order_items(id, dish_id, name, unit_price, quantity, line_total, list_price, option_id, option_label)'
 
 export function rowToOrder(
   row: OrderRow,
@@ -143,7 +149,9 @@ export function rowToOrder(
     fulfillment: row.fulfillment,
     timing: row.timing,
     scheduledFor: row.scheduled_for,
-    readyBy: row.ready_by,
+    readyBy: row.revised_ready_by ?? row.ready_by,
+    promisedReadyBy: row.ready_by,
+    delayCount: row.delay_count ?? 0,
     customerName: row.customer_name,
     customerPhone: row.customer_phone ?? '',
     deliveryAddress: row.delivery_address ?? '',

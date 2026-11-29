@@ -317,6 +317,9 @@ export function OrderCard({
             <>
               <ClockIcon size={14} />
               Ready by {formatTime(order.readyBy)}
+              {order.delayCount > 0 ? (
+                <span className="text-warning"> (late)</span>
+              ) : null}
             </>
           ) : (
             <>
