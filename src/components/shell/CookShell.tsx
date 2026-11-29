@@ -18,6 +18,10 @@ import ThemeToggle from '../ThemeToggle'
 import { IconButton } from '../ui/Button'
 import { cx } from '#/lib/cx'
 import { isOpenNow } from '#/lib/ordering-schedule'
+import {
+  useOrderMessagesLive,
+  useUnreadByOrder,
+} from '#/lib/order-messages-client'
 
 const cookRoute = getRouteApi('/cook')
 
@@ -25,6 +29,9 @@ const cookRoute = getRouteApi('/cook')
 export function CookShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const [drawerOpen, setDrawerOpen] = useState(false)
+  // Keeps recent order threads live for unread badges across the console.
+  const kitchenId = cookRoute.useLoaderData().kitchen?.id
+  useOrderMessagesLive(kitchenId ? { kind: 'kitchen', kitchenId } : null)
 
   useEffect(() => setDrawerOpen(false), [pathname])
 
@@ -73,10 +80,13 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
       .slice(0, 2)
       .map((w) => w.charAt(0).toUpperCase())
       .join('') || 'K'
-  // The Orders badge shows requests waiting for a reply.
+  // The Orders badge counts requests waiting for a reply plus threads with
+  // unread messages (mobile's cook badge).
+  const unreadThreads = Object.keys(useUnreadByOrder('kitchen')).length
+  const waiting = requested + unreadThreads
   const withCounts = (item: NavItem): NavItem =>
     item.to === '/cook/orders'
-      ? { ...item, count: requested || undefined, dot: requested > 0 }
+      ? { ...item, count: waiting || undefined, dot: waiting > 0 }
       : item
   return (
     <div className="flex w-full flex-col">

@@ -45,14 +45,12 @@ export function OrderThread({
       .catch(() => toast.error("Couldn't load the conversation"))
       .finally(() => setLoaded(true))
     // Load once per order; `load` is a fresh closure each render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order.id])
 
   // The thread stays read while it's on screen, including new arrivals.
   const newest = messages.length > 0 ? messages[messages.length - 1].id : null
   useEffect(() => {
     if (loaded) markRead()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order.id, newest, loaded])
 
   useEffect(() => {

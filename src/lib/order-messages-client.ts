@@ -22,8 +22,7 @@ import type {
  */
 
 export type MessageScope =
-  | { kind: 'customer'; userId: string }
-  | { kind: 'kitchen'; kitchenId: string }
+  { kind: 'customer'; userId: string } | { kind: 'kitchen'; kitchenId: string }
 
 interface State {
   byOrder: Record<string, OrderMessage[]>
@@ -60,7 +59,9 @@ function upsertMessage(
   )
 }
 
-function scopeColumn(scope: MessageScope): ['customer_id' | 'kitchen_id', string] {
+function scopeColumn(
+  scope: MessageScope,
+): ['customer_id' | 'kitchen_id', string] {
   return scope.kind === 'customer'
     ? ['customer_id', scope.userId]
     : ['kitchen_id', scope.kitchenId]
@@ -143,7 +144,10 @@ async function sendMessage(
   }
   setState((s) => ({
     ...s,
-    byOrder: { ...s.byOrder, [orderId]: upsertMessage(s.byOrder[orderId], temp) },
+    byOrder: {
+      ...s.byOrder,
+      [orderId]: upsertMessage(s.byOrder[orderId], temp),
+    },
   }))
 
   const drop = (list: OrderMessage[] | undefined) =>
@@ -283,7 +287,8 @@ export function useOrderThread(orderId: string | undefined, role: MessageRole) {
   return {
     messages,
     unread,
-    lastMessage: messages.length > 0 ? messages[messages.length - 1] : undefined,
+    lastMessage:
+      messages.length > 0 ? messages[messages.length - 1] : undefined,
     load: () => (orderId ? loadThread(orderId) : Promise.resolve()),
     send: (body: string) =>
       orderId ? sendMessage(orderId, body, role) : Promise.resolve(),
