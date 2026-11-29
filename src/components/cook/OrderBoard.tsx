@@ -268,6 +268,7 @@ export function OrderCard({
     order.fulfillment === 'delivery' ? MopedIcon : StorefrontIcon
   const max = quotedMax(order)
   const n = itemCount(order)
+  const unread = useUnreadByOrder('kitchen')[order.id]
 
   return (
     <article
@@ -299,6 +300,14 @@ export function OrderCard({
       >
         {order.customerName}
         <span className="ml-1.5 text-xs text-fg-subtle">{order.code}</span>
+        {unread ? (
+          <span
+            className="ml-2 rounded-full bg-brand px-1.5 py-0.5 align-middle text-[11px] font-semibold text-on-brand tabular-nums"
+            aria-label={`${unread} unread messages`}
+          >
+            {unread > 9 ? '9+' : unread}
+          </span>
+        ) : null}
       </Link>
       <p className="mt-0.5 font-display text-[22px] font-semibold tracking-tight text-fg tabular-nums">
         {max !== null

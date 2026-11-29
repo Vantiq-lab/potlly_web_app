@@ -3,6 +3,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import {
   ArrowLeftIcon,
   CheckIcon,
+  ClockIcon,
   PhoneIcon,
   PrinterIcon,
   XIcon,
@@ -19,7 +20,10 @@ import {
   timingLabel,
 } from '#/components/OrderDetail'
 import { AcceptDialog, ReasonDialog } from '#/components/cook/OrderDialogs'
+import { DelayDialog } from '#/components/cook/DelayDialog'
+import { OrderThread } from '#/components/OrderThread'
 import { useKitchenOrders } from '#/lib/kitchen-orders'
+import { canDelay } from '#/lib/order-messages'
 import { nextKitchenStep, paymentLabel, statusLabel } from '#/lib/ordering'
 import { fetchMyOrder } from '#/lib/orders-server'
 
@@ -44,9 +48,9 @@ function CookOrderDetail() {
     newOrderAlerts: false,
   })
   const order = orders.find((o) => o.id === loaded.id) ?? loaded
-  const [dialog, setDialog] = useState<'accept' | 'decline' | 'cancel' | null>(
-    null,
-  )
+  const [dialog, setDialog] = useState<
+    'accept' | 'decline' | 'cancel' | 'delay' | null
+  >(null)
   const close = () => setDialog(null)
   const next = nextKitchenStep(order)
   const inProgress =
@@ -99,6 +103,15 @@ function CookOrderDetail() {
                 </Button>
               </>
             ) : null}
+            {canDelay(order) ? (
+              <Button
+                variant="secondary"
+                icon={<ClockIcon size={16} />}
+                onClick={() => setDialog('delay')}
+              >
+                Running late
+              </Button>
+            ) : null}
             {next ? (
               <Button onClick={() => void actions.advance(order, next.status)}>
                 {next.label}
@@ -125,6 +138,7 @@ function CookOrderDetail() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <OrderItemsCard order={order} />
+          <OrderThread order={order} role="kitchen" />
           {order.note ? (
             <Card className="p-5">
               <h2 className="text-[15px] font-semibold text-fg">
@@ -217,6 +231,16 @@ function CookOrderDetail() {
         </div>
       </div>
 
+      {dialog === 'delay' ? (
+        <DelayDialog
+          order={order}
+          onClose={close}
+          onConfirm={(o, minutes, note) => {
+            close()
+            void actions.delay(o, minutes, note)
+          }}
+        />
+      ) : null}
       <AcceptDialog
         order={dialog === 'accept' ? order : null}
         onClose={close}

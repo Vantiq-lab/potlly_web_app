@@ -9,6 +9,7 @@ import { isOpenOrder, itemCount, statusLabel } from '#/lib/ordering'
 import type { Order } from '#/lib/ordering'
 import { fetchMyOrders } from '#/lib/orders-server'
 import { useLiveCustomerOrders } from '#/lib/orders-client'
+import { useUnreadByOrder } from '#/lib/order-messages-client'
 import { requireSession } from '#/lib/session'
 import { useSession } from '#/lib/useSession'
 
@@ -50,6 +51,7 @@ function OrderGroup({
   orders: Order[]
   empty: string
 }) {
+  const unread = useUnreadByOrder('customer')
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-[15px] font-semibold text-fg">{title}</h2>
@@ -73,6 +75,14 @@ function OrderGroup({
                     {n === 1 ? 'item' : 'items'}, {formatPrice(o.total)}
                   </span>
                 </span>
+                {unread[o.id] ? (
+                  <span
+                    className="rounded-full bg-brand px-1.5 py-0.5 text-[11px] font-semibold text-on-brand tabular-nums"
+                    aria-label={`${unread[o.id]} unread messages`}
+                  >
+                    {unread[o.id] > 9 ? '9+' : unread[o.id]}
+                  </span>
+                ) : null}
                 <Badge tone={STATUS_META[o.status].tone}>
                   {statusLabel(o)}
                 </Badge>

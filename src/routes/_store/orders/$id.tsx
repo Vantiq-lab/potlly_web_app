@@ -14,7 +14,8 @@ import { Button } from '#/components/ui/Button'
 import { Modal } from '#/components/ui/Modal'
 import { TextArea } from '#/components/ui/Field'
 import { FormError } from '#/components/ui/FormError'
-import { STATUS_META, formatDate } from '#/components/domain'
+import { STATUS_META, formatDate, formatTime } from '#/components/domain'
+import { OrderThread } from '#/components/OrderThread'
 import {
   DetailList,
   OrderItemsCard,
@@ -87,6 +88,18 @@ function OrderPage() {
           {max !== null ? ' and the final delivery fee' : ''} once they do.
         </Notice>
       ) : null}
+      {(order.status === 'accepted' || order.status === 'preparing') &&
+      order.delayCount > 0 &&
+      order.readyBy ? (
+        <Notice tone="warning">
+          {order.kitchenName} is running late. Now ready by{' '}
+          {formatTime(order.readyBy)}
+          {order.promisedReadyBy
+            ? ` (was ${formatTime(order.promisedReadyBy)})`
+            : ''}
+          .
+        </Notice>
+      ) : null}
       {/* Each field belongs to one outcome: respond_to_order writes kitchen_note on
           decline and on accept; cancel_order writes cancel_reason + cancelled_by. */}
       {order.status === 'declined' ? (
@@ -149,6 +162,10 @@ function OrderPage() {
             ]}
           />
         </Card>
+      </div>
+
+      <div className="mt-4">
+        <OrderThread order={order} role="customer" />
       </div>
 
       <CancelDialog
