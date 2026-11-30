@@ -252,7 +252,11 @@ export function DishReviewItem({
 const PREVIEW_COUNT = 3
 
 /** A dish page's reviews: the latest few, with a toggle for the rest. */
-export function DishReviewsSection({ reviews }: { reviews: DishReview[] }) {
+export function DishReviewsSection({
+  reviews = [],
+}: {
+  reviews?: DishReview[]
+}) {
   const [all, setAll] = useState(false)
   if (reviews.length === 0) return null
   const shown = all ? reviews : reviews.slice(0, PREVIEW_COUNT)
