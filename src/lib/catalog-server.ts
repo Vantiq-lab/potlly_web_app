@@ -178,37 +178,3 @@ export const fetchMyKitchen = createServerFn({ method: 'GET' }).handler(
     return data ? rowToKitchen(data) : null
   },
 )
-
-/**
- * The chef's `kitchen_private` row (pickup address, e-Transfer email). Owner-only
- * under RLS; empty strings when the row doesn't exist yet. Mirrors mobile's
- * chef-menu-store `loadPrivate`. Writes are in kitchen-client.ts.
- */
-export const fetchMyKitchenPrivate = createServerFn({ method: 'GET' }).handler(
-  async (): Promise<{ pickupAddress: string; etransferEmail: string }> => {
-    const empty = { pickupAddress: '', etransferEmail: '' }
-    const supabase = getSupabaseServerClient()
-    const { data: auth } = await supabase.auth.getUser()
-    if (!auth.user) return empty
-    const { data: kitchen, error: kitchenError } = await supabase
-      .from('kitchens')
-      .select('id')
-      .eq('owner_id', auth.user.id)
-      .maybeSingle<{ id: string }>()
-    if (kitchenError) throw new Error(kitchenError.message)
-    if (!kitchen) return empty
-    const { data, error } = await supabase
-      .from('kitchen_private')
-      .select('pickup_address, etransfer_email')
-      .eq('kitchen_id', kitchen.id)
-      .maybeSingle<{
-        pickup_address: string | null
-        etransfer_email: string | null
-      }>()
-    if (error) throw new Error(error.message)
-    return {
-      pickupAddress: data?.pickup_address ?? '',
-      etransferEmail: data?.etransfer_email ?? '',
-    }
-  },
-)

@@ -1,41 +1,24 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { Card } from '#/components/ui/Card'
+import { Button } from '#/components/ui/Button'
 import { TextField } from '#/components/ui/Field'
+import { myKitchen } from '#/lib/mock'
 import { SignOutButton } from '#/components/SignOutButton'
-import { useSession } from '#/lib/useSession'
 
 export const Route = createFileRoute('/cook/settings/')({
-  component: AccountSettings,
-})
-
-// Mirrors mobile cook/settings/account.tsx: name and email are shown, not edited.
-// The phone customers see is the kitchen's, on Kitchen profile.
-function AccountSettings() {
-  const session = useSession()
-  return (
+  component: () => (
     <div className="flex flex-col gap-4">
       <Card className="flex flex-col gap-4 p-5">
-        <TextField
-          label="Full name"
-          value={session?.fullName ?? ''}
-          disabled
-          readOnly
-        />
+        <TextField label="Full name" defaultValue={myKitchen.chef} />
         <TextField
           label="Email"
           type="email"
-          value={session?.email ?? ''}
+          defaultValue="adaeze.okonkwo@example.ca"
           disabled
-          readOnly
-          hint="Contact support to change your name or sign-in email."
+          hint="Contact support to change your sign-in email."
         />
-        <p className="text-[13px] text-fg-muted">
-          Your kitchen's name, phone and address are on{' '}
-          <Link to="/cook/kitchen" className="font-medium text-brand">
-            Kitchen profile
-          </Link>
-          .
-        </p>
+        <TextField label="Phone" type="tel" defaultValue="(416) 555-0187" />
+        <Button className="self-start">Save</Button>
       </Card>
       <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
         <div>
@@ -47,5 +30,5 @@ function AccountSettings() {
         <SignOutButton />
       </Card>
     </div>
-  )
-}
+  ),
+})
