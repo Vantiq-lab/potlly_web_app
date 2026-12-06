@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
 import { Badge } from '#/components/ui/Badge'
+import { CustomOrderBadge } from '#/components/requests/RequestParts'
 import { Button } from '#/components/ui/Button'
 import { Modal } from '#/components/ui/Modal'
 import { TextArea } from '#/components/ui/Field'
@@ -72,6 +73,7 @@ function OrderPage() {
             <Badge tone={STATUS_META[order.status].tone}>
               {statusLabel(order)}
             </Badge>
+            {order.customRequestId ? <CustomOrderBadge /> : null}
           </span>
         }
         description={`${order.code}, placed ${formatDate(order.createdAt)}`}

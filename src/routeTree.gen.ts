@@ -44,6 +44,9 @@ import { Route as StoreCategorySlugRouteImport } from './routes/_store/category.
 import { Route as StoreKitchenIdRouteImport } from './routes/_store/kitchen/$id'
 import { Route as StoreOrdersIndexRouteImport } from './routes/_store/orders/index'
 import { Route as StoreOrdersIdRouteImport } from './routes/_store/orders/$id'
+import { Route as StoreRequestsIndexRouteImport } from './routes/_store/requests/index'
+import { Route as StoreRequestsIdRouteImport } from './routes/_store/requests/$id'
+import { Route as StoreRequestsNewRouteImport } from './routes/_store/requests/new'
 import { Route as CookKitchenIndexRouteImport } from './routes/cook/kitchen/index'
 import { Route as CookKitchenDeliveryRouteImport } from './routes/cook/kitchen/delivery'
 import { Route as CookKitchenHoursRouteImport } from './routes/cook/kitchen/hours'
@@ -57,6 +60,8 @@ import { Route as CookMenuAvailabilityRouteImport } from './routes/cook/menu/ava
 import { Route as CookMenuCategoriesRouteImport } from './routes/cook/menu/categories'
 import { Route as CookOrdersIndexRouteImport } from './routes/cook/orders/index'
 import { Route as CookOrdersIdRouteImport } from './routes/cook/orders/$id'
+import { Route as CookRequestsIndexRouteImport } from './routes/cook/requests/index'
+import { Route as CookRequestsIdRouteImport } from './routes/cook/requests/$id'
 import { Route as CookSettingsIndexRouteImport } from './routes/cook/settings/index'
 import { Route as CookSettingsFeedbackRouteImport } from './routes/cook/settings/feedback'
 import { Route as CookSettingsHelpRouteImport } from './routes/cook/settings/help'
@@ -242,6 +247,21 @@ const StoreOrdersIdRoute = StoreOrdersIdRouteImport.update({
   path: '/orders/$id',
   getParentRoute: () => StoreRoute,
 } as any)
+const StoreRequestsIndexRoute = StoreRequestsIndexRouteImport.update({
+  id: '/requests/',
+  path: '/requests/',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreRequestsIdRoute = StoreRequestsIdRouteImport.update({
+  id: '/requests/$id',
+  path: '/requests/$id',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreRequestsNewRoute = StoreRequestsNewRouteImport.update({
+  id: '/requests/new',
+  path: '/requests/new',
+  getParentRoute: () => StoreRoute,
+} as any)
 const CookKitchenIndexRoute = CookKitchenIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -305,6 +325,16 @@ const CookOrdersIndexRoute = CookOrdersIndexRouteImport.update({
 const CookOrdersIdRoute = CookOrdersIdRouteImport.update({
   id: '/orders/$id',
   path: '/orders/$id',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookRequestsIndexRoute = CookRequestsIndexRouteImport.update({
+  id: '/requests/',
+  path: '/requests/',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookRequestsIdRoute = CookRequestsIdRouteImport.update({
+  id: '/requests/$id',
+  path: '/requests/$id',
   getParentRoute: () => CookRoute,
 } as any)
 const CookSettingsIndexRoute = CookSettingsIndexRouteImport.update({
@@ -392,6 +422,8 @@ export interface FileRoutesByFullPath {
   '/category/$slug': typeof StoreCategorySlugRoute
   '/kitchen/$id': typeof StoreKitchenIdRouteWithChildren
   '/orders/$id': typeof StoreOrdersIdRoute
+  '/requests/$id': typeof StoreRequestsIdRoute
+  '/requests/new': typeof StoreRequestsNewRoute
   '/cook/kitchen/delivery': typeof CookKitchenDeliveryRoute
   '/cook/kitchen/hours': typeof CookKitchenHoursRoute
   '/cook/kitchen/ordering': typeof CookKitchenOrderingRoute
@@ -402,15 +434,18 @@ export interface FileRoutesByFullPath {
   '/cook/menu/availability': typeof CookMenuAvailabilityRoute
   '/cook/menu/categories': typeof CookMenuCategoriesRoute
   '/cook/orders/$id': typeof CookOrdersIdRoute
+  '/cook/requests/$id': typeof CookRequestsIdRoute
   '/cook/settings/feedback': typeof CookSettingsFeedbackRoute
   '/cook/settings/help': typeof CookSettingsHelpRoute
   '/cook/settings/notifications': typeof CookSettingsNotificationsRoute
   '/cook/settings/status': typeof CookSettingsStatusRoute
   '/account/': typeof StoreAccountIndexRoute
   '/orders/': typeof StoreOrdersIndexRoute
+  '/requests/': typeof StoreRequestsIndexRoute
   '/cook/kitchen/': typeof CookKitchenIndexRoute
   '/cook/menu/': typeof CookMenuIndexRoute
   '/cook/orders/': typeof CookOrdersIndexRoute
+  '/cook/requests/': typeof CookRequestsIndexRoute
   '/cook/settings/': typeof CookSettingsIndexRoute
   '/kitchen/$id/menu': typeof StoreKitchenIdMenuRoute
   '/kitchen/$id/review': typeof StoreKitchenIdReviewRoute
@@ -446,6 +481,8 @@ export interface FileRoutesByTo {
   '/browse/$collection': typeof StoreBrowseCollectionRoute
   '/category/$slug': typeof StoreCategorySlugRoute
   '/orders/$id': typeof StoreOrdersIdRoute
+  '/requests/$id': typeof StoreRequestsIdRoute
+  '/requests/new': typeof StoreRequestsNewRoute
   '/cook/kitchen/delivery': typeof CookKitchenDeliveryRoute
   '/cook/kitchen/hours': typeof CookKitchenHoursRoute
   '/cook/kitchen/ordering': typeof CookKitchenOrderingRoute
@@ -456,15 +493,18 @@ export interface FileRoutesByTo {
   '/cook/menu/availability': typeof CookMenuAvailabilityRoute
   '/cook/menu/categories': typeof CookMenuCategoriesRoute
   '/cook/orders/$id': typeof CookOrdersIdRoute
+  '/cook/requests/$id': typeof CookRequestsIdRoute
   '/cook/settings/feedback': typeof CookSettingsFeedbackRoute
   '/cook/settings/help': typeof CookSettingsHelpRoute
   '/cook/settings/notifications': typeof CookSettingsNotificationsRoute
   '/cook/settings/status': typeof CookSettingsStatusRoute
   '/account': typeof StoreAccountIndexRoute
   '/orders': typeof StoreOrdersIndexRoute
+  '/requests': typeof StoreRequestsIndexRoute
   '/cook/kitchen': typeof CookKitchenIndexRoute
   '/cook/menu': typeof CookMenuIndexRoute
   '/cook/orders': typeof CookOrdersIndexRoute
+  '/cook/requests': typeof CookRequestsIndexRoute
   '/cook/settings': typeof CookSettingsIndexRoute
   '/kitchen/$id/menu': typeof StoreKitchenIdMenuRoute
   '/kitchen/$id/review': typeof StoreKitchenIdReviewRoute
@@ -507,6 +547,8 @@ export interface FileRoutesById {
   '/_store/category/$slug': typeof StoreCategorySlugRoute
   '/_store/kitchen/$id': typeof StoreKitchenIdRouteWithChildren
   '/_store/orders/$id': typeof StoreOrdersIdRoute
+  '/_store/requests/$id': typeof StoreRequestsIdRoute
+  '/_store/requests/new': typeof StoreRequestsNewRoute
   '/cook/kitchen/delivery': typeof CookKitchenDeliveryRoute
   '/cook/kitchen/hours': typeof CookKitchenHoursRoute
   '/cook/kitchen/ordering': typeof CookKitchenOrderingRoute
@@ -517,15 +559,18 @@ export interface FileRoutesById {
   '/cook/menu/availability': typeof CookMenuAvailabilityRoute
   '/cook/menu/categories': typeof CookMenuCategoriesRoute
   '/cook/orders/$id': typeof CookOrdersIdRoute
+  '/cook/requests/$id': typeof CookRequestsIdRoute
   '/cook/settings/feedback': typeof CookSettingsFeedbackRoute
   '/cook/settings/help': typeof CookSettingsHelpRoute
   '/cook/settings/notifications': typeof CookSettingsNotificationsRoute
   '/cook/settings/status': typeof CookSettingsStatusRoute
   '/_store/account/': typeof StoreAccountIndexRoute
   '/_store/orders/': typeof StoreOrdersIndexRoute
+  '/_store/requests/': typeof StoreRequestsIndexRoute
   '/cook/kitchen/': typeof CookKitchenIndexRoute
   '/cook/menu/': typeof CookMenuIndexRoute
   '/cook/orders/': typeof CookOrdersIndexRoute
+  '/cook/requests/': typeof CookRequestsIndexRoute
   '/cook/settings/': typeof CookSettingsIndexRoute
   '/_store/kitchen/$id/menu': typeof StoreKitchenIdMenuRoute
   '/_store/kitchen/$id/review': typeof StoreKitchenIdReviewRoute
@@ -567,6 +612,8 @@ export interface FileRouteTypes {
     | '/category/$slug'
     | '/kitchen/$id'
     | '/orders/$id'
+    | '/requests/$id'
+    | '/requests/new'
     | '/cook/kitchen/delivery'
     | '/cook/kitchen/hours'
     | '/cook/kitchen/ordering'
@@ -577,15 +624,18 @@ export interface FileRouteTypes {
     | '/cook/menu/availability'
     | '/cook/menu/categories'
     | '/cook/orders/$id'
+    | '/cook/requests/$id'
     | '/cook/settings/feedback'
     | '/cook/settings/help'
     | '/cook/settings/notifications'
     | '/cook/settings/status'
     | '/account/'
     | '/orders/'
+    | '/requests/'
     | '/cook/kitchen/'
     | '/cook/menu/'
     | '/cook/orders/'
+    | '/cook/requests/'
     | '/cook/settings/'
     | '/kitchen/$id/menu'
     | '/kitchen/$id/review'
@@ -621,6 +671,8 @@ export interface FileRouteTypes {
     | '/browse/$collection'
     | '/category/$slug'
     | '/orders/$id'
+    | '/requests/$id'
+    | '/requests/new'
     | '/cook/kitchen/delivery'
     | '/cook/kitchen/hours'
     | '/cook/kitchen/ordering'
@@ -631,15 +683,18 @@ export interface FileRouteTypes {
     | '/cook/menu/availability'
     | '/cook/menu/categories'
     | '/cook/orders/$id'
+    | '/cook/requests/$id'
     | '/cook/settings/feedback'
     | '/cook/settings/help'
     | '/cook/settings/notifications'
     | '/cook/settings/status'
     | '/account'
     | '/orders'
+    | '/requests'
     | '/cook/kitchen'
     | '/cook/menu'
     | '/cook/orders'
+    | '/cook/requests'
     | '/cook/settings'
     | '/kitchen/$id/menu'
     | '/kitchen/$id/review'
@@ -681,6 +736,8 @@ export interface FileRouteTypes {
     | '/_store/category/$slug'
     | '/_store/kitchen/$id'
     | '/_store/orders/$id'
+    | '/_store/requests/$id'
+    | '/_store/requests/new'
     | '/cook/kitchen/delivery'
     | '/cook/kitchen/hours'
     | '/cook/kitchen/ordering'
@@ -691,15 +748,18 @@ export interface FileRouteTypes {
     | '/cook/menu/availability'
     | '/cook/menu/categories'
     | '/cook/orders/$id'
+    | '/cook/requests/$id'
     | '/cook/settings/feedback'
     | '/cook/settings/help'
     | '/cook/settings/notifications'
     | '/cook/settings/status'
     | '/_store/account/'
     | '/_store/orders/'
+    | '/_store/requests/'
     | '/cook/kitchen/'
     | '/cook/menu/'
     | '/cook/orders/'
+    | '/cook/requests/'
     | '/cook/settings/'
     | '/_store/kitchen/$id/menu'
     | '/_store/kitchen/$id/review'
@@ -961,6 +1021,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoreOrdersIdRouteImport
       parentRoute: typeof StoreRoute
     }
+    '/_store/requests/': {
+      id: '/_store/requests/'
+      path: '/requests'
+      fullPath: '/requests/'
+      preLoaderRoute: typeof StoreRequestsIndexRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/requests/$id': {
+      id: '/_store/requests/$id'
+      path: '/requests/$id'
+      fullPath: '/requests/$id'
+      preLoaderRoute: typeof StoreRequestsIdRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/_store/requests/new': {
+      id: '/_store/requests/new'
+      path: '/requests/new'
+      fullPath: '/requests/new'
+      preLoaderRoute: typeof StoreRequestsNewRouteImport
+      parentRoute: typeof StoreRoute
+    }
     '/cook/kitchen/': {
       id: '/cook/kitchen/'
       path: '/'
@@ -1050,6 +1131,20 @@ declare module '@tanstack/react-router' {
       path: '/orders/$id'
       fullPath: '/cook/orders/$id'
       preLoaderRoute: typeof CookOrdersIdRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/requests/': {
+      id: '/cook/requests/'
+      path: '/requests'
+      fullPath: '/cook/requests/'
+      preLoaderRoute: typeof CookRequestsIndexRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/requests/$id': {
+      id: '/cook/requests/$id'
+      path: '/requests/$id'
+      fullPath: '/cook/requests/$id'
+      preLoaderRoute: typeof CookRequestsIdRouteImport
       parentRoute: typeof CookRoute
     }
     '/cook/settings/': {
@@ -1182,8 +1277,11 @@ interface StoreRouteChildren {
   StoreCategorySlugRoute: typeof StoreCategorySlugRoute
   StoreKitchenIdRoute: typeof StoreKitchenIdRouteWithChildren
   StoreOrdersIdRoute: typeof StoreOrdersIdRoute
+  StoreRequestsIdRoute: typeof StoreRequestsIdRoute
+  StoreRequestsNewRoute: typeof StoreRequestsNewRoute
   StoreAccountIndexRoute: typeof StoreAccountIndexRoute
   StoreOrdersIndexRoute: typeof StoreOrdersIndexRoute
+  StoreRequestsIndexRoute: typeof StoreRequestsIndexRoute
 }
 
 const StoreRouteChildren: StoreRouteChildren = {
@@ -1205,8 +1303,11 @@ const StoreRouteChildren: StoreRouteChildren = {
   StoreCategorySlugRoute: StoreCategorySlugRoute,
   StoreKitchenIdRoute: StoreKitchenIdRouteWithChildren,
   StoreOrdersIdRoute: StoreOrdersIdRoute,
+  StoreRequestsIdRoute: StoreRequestsIdRoute,
+  StoreRequestsNewRoute: StoreRequestsNewRoute,
   StoreAccountIndexRoute: StoreAccountIndexRoute,
   StoreOrdersIndexRoute: StoreOrdersIndexRoute,
+  StoreRequestsIndexRoute: StoreRequestsIndexRoute,
 }
 
 const StoreRouteWithChildren = StoreRoute._addFileChildren(StoreRouteChildren)
@@ -1267,8 +1368,10 @@ interface CookRouteChildren {
   CookMenuAvailabilityRoute: typeof CookMenuAvailabilityRoute
   CookMenuCategoriesRoute: typeof CookMenuCategoriesRoute
   CookOrdersIdRoute: typeof CookOrdersIdRoute
+  CookRequestsIdRoute: typeof CookRequestsIdRoute
   CookMenuIndexRoute: typeof CookMenuIndexRoute
   CookOrdersIndexRoute: typeof CookOrdersIndexRoute
+  CookRequestsIndexRoute: typeof CookRequestsIndexRoute
 }
 
 const CookRouteChildren: CookRouteChildren = {
@@ -1283,8 +1386,10 @@ const CookRouteChildren: CookRouteChildren = {
   CookMenuAvailabilityRoute: CookMenuAvailabilityRoute,
   CookMenuCategoriesRoute: CookMenuCategoriesRoute,
   CookOrdersIdRoute: CookOrdersIdRoute,
+  CookRequestsIdRoute: CookRequestsIdRoute,
   CookMenuIndexRoute: CookMenuIndexRoute,
   CookOrdersIndexRoute: CookOrdersIndexRoute,
+  CookRequestsIndexRoute: CookRequestsIndexRoute,
 }
 
 const CookRouteWithChildren = CookRoute._addFileChildren(CookRouteChildren)

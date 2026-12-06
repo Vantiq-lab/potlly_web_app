@@ -3,6 +3,7 @@ import {
   BellIcon,
   CaretRightIcon,
   ChatCircleTextIcon,
+  ConfettiIcon,
   HeartIcon,
   QuestionIcon,
   ReceiptIcon,
@@ -27,6 +28,7 @@ export const Route = createFileRoute('/_store/account/')({
 
 const LINKS = [
   { to: '/orders', label: 'Your orders', icon: ReceiptIcon },
+  { to: '/requests', label: 'Custom requests', icon: ConfettiIcon },
   { to: '/saved', label: 'Saved kitchens and dishes', icon: HeartIcon },
   { to: '/account/reviews', label: 'Your reviews', icon: ChatCircleTextIcon },
   { to: '/account/notifications', label: 'Email and news', icon: BellIcon },

@@ -11,6 +11,7 @@ import {
   XIcon,
 } from '@phosphor-icons/react'
 import { Badge, CountPill } from '../ui/Badge'
+import { CustomOrderBadge } from '../requests/RequestParts'
 import { Button } from '../ui/Button'
 import { STATUS_META, formatTime } from '../domain'
 import { AcceptDialog, ReasonDialog } from './OrderDialogs'
@@ -283,7 +284,8 @@ export function OrderCard({
         <span className="text-[13px] font-medium tracking-wide text-fg-muted uppercase">
           {order.fulfillment}
         </span>
-        <span className="ml-auto">
+        <span className="ml-auto flex items-center gap-1.5">
+          {order.customRequestId ? <CustomOrderBadge /> : null}
           {order.paidAt ? (
             <Badge tone="positive">Paid</Badge>
           ) : (
