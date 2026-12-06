@@ -27,6 +27,7 @@ export default [
       'src/lib/operating-hours.ts',
       'src/lib/ordering-schedule.ts',
       'src/lib/kitchen-location.ts',
+      'src/lib/custom-requests.ts',
     ],
     rules: { '@typescript-eslint/no-unnecessary-condition': 'off' },
   },

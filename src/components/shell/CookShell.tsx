@@ -71,7 +71,7 @@ export function CookShell({ children }: { children: ReactNode }) {
 }
 
 function SidebarContent({ onClose }: { onClose?: () => void }) {
-  const { kitchen, requested } = cookRoute.useLoaderData()
+  const { kitchen, requested, newRequests } = cookRoute.useLoaderData()
   const name = kitchen?.name ?? 'Your kitchen'
   const initials =
     name
@@ -87,7 +87,10 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
   const withCounts = (item: NavItem): NavItem =>
     item.to === '/cook/orders'
       ? { ...item, count: waiting || undefined, dot: waiting > 0 }
-      : item
+      : item.to === '/cook/requests'
+        ? // Open requests the cook hasn't opened or answered yet.
+          { ...item, count: newRequests || undefined, dot: newRequests > 0 }
+        : item
   return (
     <div className="flex w-full flex-col">
       <div className="flex h-16 items-center justify-between px-5">

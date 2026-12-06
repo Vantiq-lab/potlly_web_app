@@ -12,6 +12,7 @@ import { PageHeader } from '#/components/ui/PageHeader'
 import { Button } from '#/components/ui/Button'
 import { Card } from '#/components/ui/Card'
 import { Badge } from '#/components/ui/Badge'
+import { CustomOrderBadge } from '#/components/requests/RequestParts'
 import { STATUS_META, formatDate } from '#/components/domain'
 import {
   DetailList,
@@ -74,6 +75,7 @@ function CookOrderDetail() {
             <Badge tone={STATUS_META[order.status].tone}>
               {statusLabel(order)}
             </Badge>
+            {order.customRequestId ? <CustomOrderBadge /> : null}
           </span>
         }
         description={`${order.customerName}, placed ${formatDate(order.createdAt)}`}

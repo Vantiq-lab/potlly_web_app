@@ -3,6 +3,7 @@ import { CaretRightIcon } from '@phosphor-icons/react'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
 import { Badge } from '#/components/ui/Badge'
+import { CustomOrderBadge } from '#/components/requests/RequestParts'
 import { STATUS_META, formatDate } from '#/components/domain'
 import { formatPrice } from '#/lib/format'
 import { isOpenOrder, itemCount, statusLabel } from '#/lib/ordering'
@@ -101,6 +102,7 @@ function OrderGroup({
                     {unread[o.id] > 9 ? '9+' : unread[o.id]}
                   </span>
                 ) : null}
+                {o.customRequestId ? <CustomOrderBadge /> : null}
                 <Badge tone={STATUS_META[o.status].tone}>
                   {statusLabel(o)}
                 </Badge>

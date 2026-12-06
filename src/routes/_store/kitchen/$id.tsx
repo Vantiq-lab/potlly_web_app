@@ -2,11 +2,13 @@ import { useEffect } from 'react'
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router'
 import {
   ClockIcon,
+  ConfettiIcon,
   MapPinIcon,
   MopedIcon,
   StorefrontIcon,
 } from '@phosphor-icons/react'
 import { Badge } from '#/components/ui/Badge'
+import { ButtonLink } from '#/components/ui/Button'
 import { SaveButton } from '#/components/store/SaveButton'
 import { LinkTabs } from '#/components/ui/Tabs'
 import { FoodThumb, Rating, toneFor } from '#/components/domain'
@@ -143,6 +145,15 @@ function KitchenLayout() {
                 : ''}
             </span>
           </p>
+          <ButtonLink
+            to="/requests/new"
+            search={{ kitchen: k.id }}
+            variant="secondary"
+            className="mt-5"
+            icon={<ConfettiIcon size={16} />}
+          >
+            Request a custom order
+          </ButtonLink>
         </div>
       </section>
 

@@ -2,6 +2,7 @@ import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { CookShell } from '#/components/shell/CookShell'
 import { fetchMyKitchen } from '#/lib/catalog-server'
 import { fetchRequestedCount } from '#/lib/orders-server'
+import { fetchNewKitchenRequestCount } from '#/lib/custom-requests-server'
 import { requireSession } from '#/lib/session'
 
 // UI gate only: RLS and the order RPCs are the real enforcement.
@@ -13,14 +14,18 @@ export const Route = createFileRoute('/cook')({
       throw redirect({ to: '/' })
     }
   },
-  // The chef's own kitchen (published or not) and the sidebar's waiting count.
-  // Re-runs on each navigation, so the badge stays roughly current.
+  // The chef's own kitchen (published or not) and the sidebar's counts:
+  // orders waiting for a reply, and new custom requests.
+  // Re-runs on each navigation, so the badges stay roughly current.
   loader: async () => {
-    const kitchen = await fetchMyKitchen()
+    const [kitchen, newRequests] = await Promise.all([
+      fetchMyKitchen(),
+      fetchNewKitchenRequestCount(),
+    ])
     const requested = kitchen
       ? await fetchRequestedCount({ data: kitchen.id })
       : 0
-    return { kitchen, requested }
+    return { kitchen, requested, newRequests }
   },
   head: () => ({ meta: [{ title: 'Kitchen console | Potlly' }] }),
   component: () => (

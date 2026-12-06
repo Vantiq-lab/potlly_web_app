@@ -10,6 +10,7 @@ import { CATEGORY_ICONS, FoodThumb, Rating, toneFor } from '#/components/domain'
 import { CATEGORIES, areaLabel } from '#/lib/catalog-constants'
 import { getHomeSections, getKitchen, pickFeaturedKitchen } from '#/lib/catalog'
 import { fetchFeaturedOverride } from '#/lib/catalog-server'
+import { isFestiveSeason } from '#/lib/custom-requests'
 import { useArea, useCatalog } from '#/lib/useCatalog'
 
 export const Route = createFileRoute('/_store/')({
@@ -50,7 +51,28 @@ function Home() {
     .filter((k) => k.imageUrl)
     .slice(0, 4)
     .map((k) => ({ id: k.id, label: k.name, src: k.imageUrl }))
+  // Custom requests (mobile's CustomRequestBanner): holiday copy until
+  // FESTIVE_UNTIL, when it also leads the carousel; evergreen copy after.
+  const festive = isFestiveSeason()
+  const customRequestSlide: PromoSlide = {
+    id: 'custom-request',
+    tone: 'promo',
+    eyebrow: festive ? 'Hosting for the holidays?' : 'Planning a gathering?',
+    title: festive
+      ? 'Get a cook for your holiday feast'
+      : 'Get food for your gathering',
+    body: festive
+      ? 'Christmas, Boxing Day or New Year: tell us what you need, and cooks near you send quotes.'
+      : 'Tell us what you need, and cooks near you send quotes.',
+    cta: (
+      <ButtonLink to="/requests/new" className="rounded-full px-5">
+        Ask for quotes <ArrowRightIcon size={15} weight="bold" />
+      </ButtonLink>
+    ),
+    visual: <PromoCollage items={[...dishPhotos].reverse()} />,
+  }
   const slides: PromoSlide[] = [
+    ...(festive ? [customRequestSlide] : []),
     ...(featured
       ? [
           {
@@ -96,6 +118,7 @@ function Home() {
           },
         ]
       : []),
+    ...(festive ? [] : [customRequestSlide]),
     {
       id: 'order-ahead',
       tone: 'brand',

@@ -1,6 +1,7 @@
 import {
   ChartLineUpIcon,
   ChatCircleTextIcon,
+  ConfettiIcon,
   ForkKnifeIcon,
   GearSixIcon,
   HouseIcon,
@@ -36,6 +37,7 @@ export const cookNav: NavGroup[] = [
     items: [
       { to: '/cook', label: 'Home', icon: HouseIcon, exact: true },
       { to: '/cook/orders', label: 'Orders', icon: ReceiptIcon },
+      { to: '/cook/requests', label: 'Custom requests', icon: ConfettiIcon },
       { to: '/cook/analytics', label: 'Analytics', icon: ChartLineUpIcon },
     ],
   },
