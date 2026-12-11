@@ -1,4 +1,5 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
 import {
   ArrowUpRightIcon,
   ChatCircleTextIcon,
@@ -18,14 +19,51 @@ import { useKitchenOrders } from '#/lib/kitchen-orders'
 import { fetchKitchenOrders } from '#/lib/orders-server'
 import type { Order } from '#/lib/ordering'
 import { useSession } from '#/lib/useSession'
-// TODO(data, Phase 3 step 6): rating and reviews from kitchens / kitchen_reviews,
-// points from rpc get_my_points. Still sample data below.
-import { myKitchen, pointsSummary, reviews } from '#/lib/mock'
+import { fetchKitchenReviews } from '#/lib/catalog-server'
+import { relativeTimeSince } from '#/lib/catalog-constants'
+import {
+  buildLadder,
+  fetchMyPoints,
+  firstOpenRequirement,
+} from '#/lib/kitchen-points'
+import type { PointsSummary } from '#/lib/kitchen-points'
 
 export const Route = createFileRoute('/cook/')({
-  loader: () => fetchKitchenOrders(),
+  loader: async () => {
+    const data = await fetchKitchenOrders()
+    // Reviews are a nice-to-have here: a failed read shouldn't take the page down.
+    const reviews = data.kitchen
+      ? await fetchKitchenReviews({ data: data.kitchen.id }).catch(() => [])
+      : []
+    return { ...data, reviews }
+  },
   component: CookHome,
 })
+
+const cookRoute = getRouteApi('/cook')
+const WEEK_MS = 7 * 86_400_000
+
+/**
+ * The chef's points (`get_my_points`), read in the browser like mobile's
+ * kitchen-points-store. Null until loaded or if the read fails, so the card
+ * never flashes a made-up zero.
+ */
+function useMyPoints(enabled: boolean): PointsSummary | null {
+  const [summary, setSummary] = useState<PointsSummary | null>(null)
+  useEffect(() => {
+    if (!enabled) return
+    let live = true
+    fetchMyPoints()
+      .then((s) => {
+        if (live) setSummary(s)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [enabled])
+  return summary
+}
 
 const isLive = (o: Order) => o.status !== 'declined' && o.status !== 'cancelled'
 const sameDay = (iso: string, day: Date) =>
@@ -38,7 +76,9 @@ function greeting(now: Date): string {
 
 function CookHome() {
   const data = Route.useLoaderData()
+  const { kitchen } = cookRoute.useLoaderData()
   const session = useSession()
+  const points = useMyPoints(kitchen !== null)
   // Live, so the counts and board preview move as orders arrive.
   const { orders } = useKitchenOrders({
     initial: data.orders,
@@ -62,7 +102,14 @@ function CookHome() {
       .reduce((sum, o) => sum + o.total, 0)
   })
   const firstName = session?.fullName.split(' ')[0] ?? ''
-  const nextTier = pointsSummary.tiers.find((t) => !t.reached)
+  const rating = kitchen?.rating ?? 0
+  const ratingCount = kitchen?.ratingCount ?? 0
+  const newReviews = data.reviews.filter(
+    (r) => now.getTime() - Date.parse(r.createdAt) < WEEK_MS,
+  ).length
+  const ladder = points ? buildLadder(points.lifetime, points.rewards) : null
+  const openReq =
+    points && ladder ? firstOpenRequirement(ladder, points.gates) : null
 
   return (
     <>
@@ -122,8 +169,12 @@ function CookHome() {
         <StatCard
           icon={<StarIcon size={20} weight="fill" className="text-accent" />}
           label="Rating"
-          value={myKitchen.rating.toFixed(1)}
-          caption={`${myKitchen.ratingCount} reviews, 3 new this week`}
+          value={ratingCount > 0 ? rating.toFixed(1) : '-'}
+          caption={
+            ratingCount > 0
+              ? `${ratingCount} ${ratingCount === 1 ? 'rating' : 'ratings'}${newReviews ? `, ${newReviews} new this week` : ''}`
+              : 'No ratings yet'
+          }
           action={
             <Link
               to="/cook/reviews"
@@ -134,21 +185,23 @@ function CookHome() {
             </Link>
           }
           visual={
-            <Meter
-              label="Rating out of 5"
-              value={myKitchen.rating / 5}
-              tone="positive"
-            />
+            <Meter label="Rating out of 5" value={rating / 5} tone="positive" />
           }
         />
         <StatCard
           icon={<TrophyIcon size={20} weight="fill" className="text-info" />}
           label="Challenge points"
-          value={pointsSummary.total.toLocaleString('en-CA')}
+          value={points ? points.lifetime.toLocaleString('en-CA') : '-'}
           caption={
-            nextTier
-              ? `${(nextTier.points - pointsSummary.total).toLocaleString('en-CA')} to ${nextTier.name}`
-              : 'Top tier reached'
+            !points || !ladder
+              ? 'Loading your points'
+              : ladder.next
+                ? ladder.pointsToGo > 0
+                  ? `${ladder.pointsToGo.toLocaleString('en-CA')} pts to voucher ${ladder.next.tier}`
+                  : openReq
+                    ? `Still needed: ${openReq.label.toLowerCase()}`
+                    : `Points done for voucher ${ladder.next.tier}`
+                : 'All five vouchers reached'
           }
           action={
             <Link
@@ -161,8 +214,8 @@ function CookHome() {
           }
           visual={
             <Meter
-              label="Progress to next tier"
-              value={nextTier ? pointsSummary.total / nextTier.points : 1}
+              label="Progress to the next voucher"
+              value={ladder?.progress ?? 0}
               tone="info"
             />
           }
@@ -243,16 +296,25 @@ function CookHome() {
             }
           />
           <ul className="mt-4 flex flex-col gap-4">
-            {reviews.slice(0, 3).map((r) => (
+            {data.reviews.length === 0 ? (
+              <li className="py-6 text-center text-sm text-fg-muted">
+                No reviews yet. They'll show up here after customers order.
+              </li>
+            ) : null}
+            {data.reviews.slice(0, 3).map((r) => (
               <li
                 key={r.id}
                 className="rounded-tile border border-line bg-surface p-3.5"
               >
                 <div className="flex items-center justify-between">
                   <Stars value={r.rating} size={13} />
-                  <span className="text-xs text-fg-subtle">{r.createdAt}</span>
+                  <span className="text-xs text-fg-subtle">
+                    {relativeTimeSince(r.createdAt)}
+                  </span>
                 </div>
-                <p className="mt-2 line-clamp-2 text-sm text-fg">{r.body}</p>
+                <p className="mt-2 line-clamp-2 text-sm text-fg">
+                  {r.comment || 'Rated without a comment.'}
+                </p>
                 {r.reply ? null : (
                   <p className="mt-2 text-xs font-medium text-warning">
                     Awaiting your reply

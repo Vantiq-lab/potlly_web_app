@@ -28,8 +28,14 @@ export default [
       'src/lib/ordering-schedule.ts',
       'src/lib/kitchen-location.ts',
       'src/lib/custom-requests.ts',
+      'src/lib/kitchen-points.ts',
     ],
     rules: { '@typescript-eslint/no-unnecessary-condition': 'off' },
+  },
+  {
+    // Mobile's parser helpers reuse field names (gates, standing, reward).
+    files: ['src/lib/kitchen-points.ts'],
+    rules: { 'no-shadow': 'off' },
   },
   {
     ignores: [
