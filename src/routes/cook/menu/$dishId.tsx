@@ -49,6 +49,7 @@ export const Route = createFileRoute('/cook/menu/$dishId')({
 // TODO(data): insert/update dishes; photo upload to the dish-photos bucket.
 function DishForm() {
   const dish = Route.useLoaderData()
+  const [name, setName] = useState(dish?.name ?? '')
   const [price, setPrice] = useState(
     dish ? priceInputFromCents(dish.price) : '',
   )
@@ -136,9 +137,11 @@ function DishForm() {
             ) : null}
             <Button
               disabled={
-                (hasSizes
-                  ? optionsError !== null
-                  : price !== '' && cents === undefined) || saleBlocksSave
+                // Same rule as mobile's canSave: a name, a price (or valid
+                // sizes) and, when on sale, a valid percent.
+                name.trim() === '' ||
+                (hasSizes ? optionsError !== null : cents === undefined) ||
+                saleBlocksSave
               }
             >
               Save dish
@@ -149,13 +152,22 @@ function DishForm() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card className="flex flex-col gap-4 p-5">
+          <p className="text-xs text-fg-muted">
+            Fields marked{' '}
+            <span aria-hidden="true" className="text-negative">
+              *
+            </span>
+            <span className="sr-only">with an asterisk</span> are required.
+          </p>
           <TextField
             label="Dish name"
-            defaultValue={dish?.name}
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
             placeholder="Egusi soup with assorted meat"
           />
           <TextArea
-            label="Description"
+            label="Description (optional)"
             defaultValue={dish?.description}
             hint="What's in it, how spicy it is, and anything customers should know about allergens."
           />
@@ -163,6 +175,7 @@ function DishForm() {
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 label="Price (CAD)"
+                required
                 inputMode="decimal"
                 value={price}
                 onChange={(e) => setPrice(sanitizePriceInput(e.target.value))}
@@ -200,6 +213,7 @@ function DishForm() {
                     <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                       <TextField
                         label={`Size ${i + 1}`}
+                        required
                         value={o.label}
                         onChange={(e) =>
                           updateOption(o.key, { label: e.target.value })
@@ -215,6 +229,7 @@ function DishForm() {
                       />
                       <TextField
                         label="Price (CAD)"
+                        required
                         inputMode="decimal"
                         value={o.price}
                         onChange={(e) =>
@@ -274,6 +289,7 @@ function DishForm() {
           </div>
           <SelectField
             label="Category"
+            required
             defaultValue={dish?.category ?? CATEGORIES[0].slug}
           >
             {CATEGORIES.map((c) => (
@@ -310,6 +326,7 @@ function DishForm() {
                 </div>
                 <TextField
                   label="Percent off"
+                  required
                   inputMode="numeric"
                   value={percentText}
                   onChange={(e) =>
@@ -373,7 +390,10 @@ function DishForm() {
 
         <div className="flex flex-col gap-4">
           <Card className="p-5">
-            <h2 className="mb-3 text-[15px] font-semibold text-fg">Photo</h2>
+            <h2 className="mb-3 text-[15px] font-semibold text-fg">
+              Photo{' '}
+              <span className="font-normal text-fg-muted">(optional)</span>
+            </h2>
             <button
               type="button"
               className="flex aspect-4/3 w-full flex-col items-center justify-center gap-2 rounded-tile border border-dashed border-line-strong text-sm text-fg-muted transition-colors hover:border-brand hover:text-fg"
