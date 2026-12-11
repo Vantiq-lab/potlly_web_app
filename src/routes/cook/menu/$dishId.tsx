@@ -1,18 +1,29 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import {
+  Link,
+  createFileRoute,
+  getRouteApi,
+  notFound,
+  useNavigate,
+  useRouter,
+} from '@tanstack/react-router'
 import {
   ArrowLeftIcon,
   ImageSquareIcon,
   PlusIcon,
   TrashIcon,
 } from '@phosphor-icons/react'
+import { toast } from 'sonner'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Button } from '#/components/ui/Button'
 import { Card } from '#/components/ui/Card'
+import { FormError } from '#/components/ui/FormError'
+import { Modal } from '#/components/ui/Modal'
 import { SelectField, TextArea, TextField, Toggle } from '#/components/ui/Field'
-import { activeDiscount } from '#/lib/catalog'
+import type { Dish } from '#/lib/catalog'
 import { CATEGORIES } from '#/lib/catalog-constants'
+import { fetchMyDishes } from '#/lib/catalog-server'
 import {
   DISCOUNT_MAX,
   DISCOUNT_MIN,
@@ -23,95 +34,144 @@ import {
   OPTION_LABEL_MAX,
   draftDiscountEndsAt,
   draftDiscountPercent,
+  draftFromDish,
   draftOptionsError,
   newOptionDraft,
 } from '#/lib/chef-menu'
-import type { DiscountEnd, OptionDraft } from '#/lib/chef-menu'
+import type { DiscountEnd, DishDraft, OptionDraft } from '#/lib/chef-menu'
+import { addDish, deleteDish, updateDish } from '#/lib/chef-menu-client'
 import { cx } from '#/lib/cx'
-import {
-  centsFromInput,
-  formatPrice,
-  priceInputFromCents,
-  sanitizePriceInput,
-} from '#/lib/format'
-import { dishes } from '#/lib/mock'
+import { centsFromInput, formatPrice, sanitizePriceInput } from '#/lib/format'
 
 export const Route = createFileRoute('/cook/menu/$dishId')({
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
     if (params.dishId === 'new') return null
-    const dish = dishes.find((d) => d.id === params.dishId)
+    // Only the chef's own dishes: an id from another kitchen is a 404.
+    const dish = (await fetchMyDishes()).find((d) => d.id === params.dishId)
     if (!dish) throw notFound()
     return dish
   },
-  component: DishForm,
+  head: ({ loaderData }) => ({
+    meta: [{ title: `${loaderData ? loaderData.name : 'New dish'} | Potlly` }],
+  }),
+  notFoundComponent: () => (
+    <Card className="mx-auto max-w-4xl p-6">
+      <p className="text-sm font-medium text-fg">Dish not found</p>
+      <p className="mt-1 text-sm text-fg-muted">
+        It may have been deleted.{' '}
+        <Link to="/cook/menu" className="font-medium text-brand">
+          Back to your dishes
+        </Link>
+      </p>
+    </Card>
+  ),
+  component: DishPage,
 })
 
-// TODO(data): insert/update dishes; photo upload to the dish-photos bucket.
-function DishForm() {
-  const dish = Route.useLoaderData()
-  const [name, setName] = useState(dish?.name ?? '')
-  const [price, setPrice] = useState(
-    dish ? priceInputFromCents(dish.price) : '',
-  )
-  const [available, setAvailable] = useState(dish?.available ?? true)
-  const cents = centsFromInput(price)
+const cookRoute = getRouteApi('/cook')
 
-  // Sizes (mobile: the "Sold in sizes" section). The mock dishes have none.
-  const [hasSizes, setHasSizes] = useState(false)
-  const [options, setOptions] = useState<OptionDraft[]>([])
-  const [optionsTitle, setOptionsTitle] = useState('')
-  const optionsError = draftOptionsError({
-    ...EMPTY_DRAFT,
-    hasSizes,
-    options,
-    optionsTitle,
-  })
-  function toggleSizes(on: boolean) {
-    setHasSizes(on)
-    if (on && options.length === 0)
-      setOptions([newOptionDraft(), newOptionDraft()])
-  }
-  function updateOption(key: string, patch: Partial<OptionDraft>) {
-    setOptions((all) =>
-      all.map((o) => (o.key === key ? { ...o, ...patch } : o)),
+function DishPage() {
+  const dish = Route.useLoaderData()
+  const { kitchen } = cookRoute.useLoaderData()
+  if (!kitchen) {
+    return (
+      <Card className="mx-auto max-w-4xl p-6 text-sm text-fg-muted">
+        We couldn't find your kitchen. Refresh the page, or contact us from Help
+        if it keeps happening.
+      </Card>
     )
   }
+  return (
+    <DishForm
+      key={dish?.id ?? 'new'}
+      dish={dish ?? undefined}
+      kitchenId={kitchen.id}
+    />
+  )
+}
+
+/**
+ * Mirrors mobile cook/menu/[dishId].tsx: one DishDraft, saved through
+ * addDish / updateDish (chef-menu-client.ts), photo uploaded to dish-photos.
+ */
+function DishForm({ dish, kitchenId }: { dish?: Dish; kitchenId: string }) {
+  const router = useRouter()
+  const navigate = useNavigate()
+  const [draft, setDraft] = useState<DishDraft>(() =>
+    dish ? draftFromDish(dish) : EMPTY_DRAFT,
+  )
+  /** A newly picked photo, uploaded on save. `draft.photoUri` previews it. */
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  function set<TKey extends keyof DishDraft>(
+    key: TKey,
+    value: DishDraft[TKey],
+  ) {
+    setDraft((current) => ({ ...current, [key]: value }))
+  }
+
+  const cents = centsFromInput(draft.price)
+  const optionsError = draftOptionsError(draft)
+  const percent = draftDiscountPercent(draft)
+  const percentInvalid =
+    draft.onSale && draft.discountPercent !== '' && percent === undefined
+  const saleBlocksSave = draft.onSale && percent === undefined
+  const saleEndsAt = draftDiscountEndsAt(draft)
+  // Same rule as mobile's canSave: a name, a price above zero (or valid
+  // sizes) and, when on sale, a valid percent.
+  const priced = draft.hasSizes
+    ? optionsError === null
+    : cents !== undefined && cents > 0
+  const canSave = draft.name.trim().length > 0 && priced && !saleBlocksSave
+
+  function toggleSizes(on: boolean) {
+    setDraft((d) => ({
+      ...d,
+      hasSizes: on,
+      options:
+        on && d.options.length === 0
+          ? [newOptionDraft(), newOptionDraft()]
+          : d.options,
+    }))
+  }
+  function updateOption(key: string, patch: Partial<OptionDraft>) {
+    setDraft((d) => ({
+      ...d,
+      options: d.options.map((o) => (o.key === key ? { ...o, ...patch } : o)),
+    }))
+  }
   // What the sale preview prices: each size, or the one price.
-  const salePrices = hasSizes
-    ? options.flatMap((o) => {
+  const salePrices = draft.hasSizes
+    ? draft.options.flatMap((o) => {
         const c = centsFromInput(o.price)
         return c ? [{ label: o.label.trim() || 'Size', cents: c }] : []
       })
-    : cents !== undefined
+    : cents
       ? [{ label: '', cents }]
       : []
 
-  // An expired sale loads as "not on sale", so saving clears it (as on mobile).
-  const livePercent = dish
-    ? activeDiscount({
-        price: dish.price,
-        discountPercent: dish.discountPercent ?? null,
-        discountEndsAt: dish.discountEndsAt ?? null,
-      })
-    : null
-  const [onSale, setOnSale] = useState(livePercent != null)
-  const [percentText, setPercentText] = useState(
-    livePercent != null ? String(livePercent) : '',
-  )
-  const [saleEnd, setSaleEnd] = useState<DiscountEnd>(
-    livePercent != null && dish?.discountEndsAt ? 'keep' : 'none',
-  )
-  const saleDraft = {
-    ...EMPTY_DRAFT,
-    onSale,
-    discountPercent: percentText,
-    discountEnd: saleEnd,
-    discountEndsAt: livePercent != null ? (dish?.discountEndsAt ?? null) : null,
+  async function onSave() {
+    if (!canSave || saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      if (dish) {
+        await updateDish(dish.id, kitchenId, draft, photoFile)
+        toast.success('Changes saved')
+      } else {
+        await addDish(kitchenId, draft, photoFile)
+        toast.success('Dish added')
+      }
+      await router.invalidate()
+      await navigate({ to: '/cook/menu' })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the dish')
+      setSaving(false)
+    }
   }
-  const percent = draftDiscountPercent(saleDraft)
-  const percentInvalid = onSale && percentText !== '' && percent === undefined
-  const saleBlocksSave = onSale && percent === undefined
-  const saleEndsAt = draftDiscountEndsAt(saleDraft)
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -131,24 +191,22 @@ function DishForm() {
         actions={
           <>
             {dish ? (
-              <Button variant="ghost" icon={<TrashIcon size={16} />}>
+              <Button
+                variant="ghost"
+                icon={<TrashIcon size={16} />}
+                onClick={() => setDeleting(true)}
+              >
                 Delete
               </Button>
             ) : null}
-            <Button
-              disabled={
-                // Same rule as mobile's canSave: a name, a price (or valid
-                // sizes) and, when on sale, a valid percent.
-                name.trim() === '' ||
-                (hasSizes ? optionsError !== null : cents === undefined) ||
-                saleBlocksSave
-              }
-            >
-              Save dish
+            <Button disabled={!canSave || saving} onClick={() => void onSave()}>
+              {saving ? 'Saving...' : dish ? 'Save changes' : 'Add dish'}
             </Button>
           </>
         }
       />
+      <FormError message={error} />
+      {error ? <div className="h-4" /> : null}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card className="flex flex-col gap-4 p-5">
@@ -162,26 +220,29 @@ function DishForm() {
           <TextField
             label="Dish name"
             required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={draft.name}
+            onChange={(e) => set('name', e.target.value)}
             placeholder="Egusi soup with assorted meat"
           />
           <TextArea
             label="Description (optional)"
-            defaultValue={dish?.description}
+            value={draft.description}
+            onChange={(e) => set('description', e.target.value)}
             hint="What's in it, how spicy it is, and anything customers should know about allergens."
           />
-          {hasSizes ? null : (
+          {draft.hasSizes ? null : (
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 label="Price (CAD)"
                 required
                 inputMode="decimal"
-                value={price}
-                onChange={(e) => setPrice(sanitizePriceInput(e.target.value))}
+                value={draft.price}
+                onChange={(e) =>
+                  set('price', sanitizePriceInput(e.target.value))
+                }
                 placeholder="24.50"
                 error={
-                  price !== '' && cents === undefined
+                  draft.price !== '' && (cents === undefined || cents === 0)
                     ? 'Enter a price like 24.50'
                     : undefined
                 }
@@ -193,19 +254,19 @@ function DishForm() {
             <Toggle
               label="Sold in sizes"
               description="Like a 2.2L bowl, small tray and large tray, each with its own price."
-              checked={hasSizes}
+              checked={draft.hasSizes}
               onChange={toggleSizes}
             />
-            {hasSizes ? (
+            {draft.hasSizes ? (
               <>
                 <TextField
                   label="List name (optional)"
-                  value={optionsTitle}
-                  onChange={(e) => setOptionsTitle(e.target.value)}
+                  value={draft.optionsTitle}
+                  onChange={(e) => set('optionsTitle', e.target.value)}
                   maxLength={OPTIONS_TITLE_MAX}
                   placeholder="Size"
                 />
-                {options.map((o, i) => (
+                {draft.options.map((o, i) => (
                   <div
                     key={o.key}
                     className="flex flex-col gap-3 rounded-tile border border-line p-3"
@@ -258,8 +319,9 @@ function DishForm() {
                         variant="ghost"
                         icon={<TrashIcon size={14} />}
                         onClick={() =>
-                          setOptions((all) =>
-                            all.filter((x) => x.key !== o.key),
+                          set(
+                            'options',
+                            draft.options.filter((x) => x.key !== o.key),
                           )
                         }
                       >
@@ -268,12 +330,12 @@ function DishForm() {
                     </div>
                   </div>
                 ))}
-                {options.length < MAX_OPTIONS ? (
+                {draft.options.length < MAX_OPTIONS ? (
                   <Button
                     variant="secondary"
                     icon={<PlusIcon size={14} />}
                     onClick={() =>
-                      setOptions((all) => [...all, newOptionDraft()])
+                      set('options', [...draft.options, newOptionDraft()])
                     }
                     className="self-start"
                   >
@@ -290,7 +352,8 @@ function DishForm() {
           <SelectField
             label="Category"
             required
-            defaultValue={dish?.category ?? CATEGORIES[0].slug}
+            value={draft.categorySlug}
+            onChange={(e) => set('categorySlug', e.target.value)}
           >
             {CATEGORIES.map((c) => (
               <option key={c.slug} value={c.slug}>
@@ -303,10 +366,10 @@ function DishForm() {
             <Toggle
               label="On sale"
               description="Take a percentage off this dish. Customers see the old price struck through."
-              checked={onSale}
-              onChange={setOnSale}
+              checked={draft.onSale}
+              onChange={(v) => set('onSale', v)}
             />
-            {onSale ? (
+            {draft.onSale ? (
               <>
                 <div>
                   <p className="mb-2 text-sm font-medium text-fg">
@@ -316,8 +379,8 @@ function DishForm() {
                     {DISCOUNT_PRESETS.map((p) => (
                       <Chip
                         key={p}
-                        active={percentText === String(p)}
-                        onClick={() => setPercentText(String(p))}
+                        active={draft.discountPercent === String(p)}
+                        onClick={() => set('discountPercent', String(p))}
                       >
                         {p}%
                       </Chip>
@@ -328,9 +391,10 @@ function DishForm() {
                   label="Percent off"
                   required
                   inputMode="numeric"
-                  value={percentText}
+                  value={draft.discountPercent}
                   onChange={(e) =>
-                    setPercentText(
+                    set(
+                      'discountPercent',
                       e.target.value.replace(/\D/g, '').slice(0, 2),
                     )
                   }
@@ -347,22 +411,22 @@ function DishForm() {
                     {SALE_ENDS.map((o) => (
                       <Chip
                         key={o.value}
-                        active={saleEnd === o.value}
-                        onClick={() => setSaleEnd(o.value)}
+                        active={draft.discountEnd === o.value}
+                        onClick={() => set('discountEnd', o.value)}
                       >
                         {o.label}
                       </Chip>
                     ))}
-                    {dish?.discountEndsAt && livePercent != null ? (
+                    {draft.discountEndsAt ? (
                       <Chip
-                        active={saleEnd === 'keep'}
-                        onClick={() => setSaleEnd('keep')}
+                        active={draft.discountEnd === 'keep'}
+                        onClick={() => set('discountEnd', 'keep')}
                       >
-                        Ends {formatEnd(dish.discountEndsAt)}
+                        Ends {formatEnd(draft.discountEndsAt)}
                       </Chip>
                     ) : null}
                   </div>
-                  {saleEndsAt && saleEnd !== 'keep' ? (
+                  {saleEndsAt && draft.discountEnd !== 'keep' ? (
                     <p className="mt-2 text-xs text-fg-muted">
                       Ends {formatEnd(saleEndsAt)} at 11:59 pm.
                     </p>
@@ -394,27 +458,36 @@ function DishForm() {
               Photo{' '}
               <span className="font-normal text-fg-muted">(optional)</span>
             </h2>
-            <button
-              type="button"
-              className="flex aspect-4/3 w-full flex-col items-center justify-center gap-2 rounded-tile border border-dashed border-line-strong text-sm text-fg-muted transition-colors hover:border-brand hover:text-fg"
-            >
-              <ImageSquareIcon size={28} weight="light" />
-              Upload a photo
-              <span className="text-xs text-fg-subtle">
-                JPG or PNG, landscape works best
-              </span>
-            </button>
+            <DishPhotoPicker
+              photoUri={draft.photoUri}
+              onPick={(file) => {
+                setPhotoFile(file)
+                set('photoUri', URL.createObjectURL(file))
+              }}
+              onRemove={() => {
+                setPhotoFile(null)
+                set('photoUri', undefined)
+              }}
+            />
           </Card>
           <Card className="p-5">
             <Toggle
               label="Available to order"
               description="Turn off when you've sold out for the day."
-              checked={available}
-              onChange={setAvailable}
+              checked={draft.available}
+              onChange={(v) => set('available', v)}
             />
           </Card>
         </div>
       </div>
+
+      {dish ? (
+        <DeleteDialog
+          dish={dish}
+          open={deleting}
+          onClose={() => setDeleting(false)}
+        />
+      ) : null}
     </div>
   )
 }
@@ -456,5 +529,161 @@ function Chip({
     >
       {children}
     </button>
+  )
+}
+
+/**
+ * Picks a photo from the computer (click or drop) and previews it. The file
+ * is uploaded to the dish-photos bucket when the dish is saved.
+ */
+function DishPhotoPicker({
+  photoUri,
+  onPick,
+  onRemove,
+}: {
+  photoUri?: string
+  onPick: (file: File) => void
+  onRemove: () => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [dragging, setDragging] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Free a preview's object URL once it's replaced or the page unmounts.
+  useEffect(
+    () => () => {
+      if (photoUri?.startsWith('blob:')) URL.revokeObjectURL(photoUri)
+    },
+    [photoUri],
+  )
+
+  function pick(file: File | undefined) {
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setError('Choose an image file, like a JPG or PNG.')
+      return
+    }
+    setError(null)
+    onPick(file)
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          pick(e.dataTransfer.files[0])
+        }}
+        className={cx(
+          'relative flex aspect-4/3 w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-tile border border-dashed text-sm text-fg-muted transition-colors hover:border-brand hover:text-fg',
+          dragging ? 'border-brand bg-brand-soft' : 'border-line-strong',
+        )}
+      >
+        {photoUri ? (
+          <>
+            <img
+              src={photoUri}
+              alt="Dish photo"
+              className="absolute inset-0 size-full object-cover"
+            />
+            <span className="relative mt-auto mb-3 rounded-control bg-black/60 px-3 py-1.5 text-[13px] font-medium text-white">
+              Change photo
+            </span>
+          </>
+        ) : (
+          <>
+            <ImageSquareIcon size={28} weight="light" />
+            Upload a photo
+            <span className="text-xs text-fg-subtle">
+              Click or drop a file. JPG or PNG, landscape works best
+            </span>
+          </>
+        )}
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          pick(e.target.files?.[0])
+          // Lets the same file be picked again after Remove.
+          e.target.value = ''
+        }}
+      />
+      {error ? <p className="text-xs text-negative">{error}</p> : null}
+      {photoUri ? (
+        <button
+          type="button"
+          onClick={onRemove}
+          className="self-start text-[13px] font-medium text-negative hover:underline"
+        >
+          Remove photo
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+function DeleteDialog({
+  dish,
+  open,
+  onClose,
+}: {
+  dish: Dish
+  open: boolean
+  onClose: () => void
+}) {
+  const router = useRouter()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function confirm() {
+    setBusy(true)
+    setError(null)
+    try {
+      await deleteDish(dish.id)
+      toast.success('Dish deleted')
+      onClose()
+      await router.invalidate()
+      await navigate({ to: '/cook/menu' })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete the dish')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Delete dish"
+      description={`Remove "${dish.name}" from your menu? Past orders keep it.`}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            disabled={busy}
+            onClick={() => void confirm()}
+          >
+            {busy ? 'Deleting...' : 'Delete'}
+          </Button>
+        </>
+      }
+    >
+      <FormError message={error} />
+    </Modal>
   )
 }
