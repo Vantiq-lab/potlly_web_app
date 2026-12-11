@@ -212,3 +212,29 @@ export const fetchMyKitchenPrivate = createServerFn({ method: 'GET' }).handler(
     }
   },
 )
+
+/**
+ * The signed-in chef's own dishes, available or not, newest first. Mirrors the
+ * dishes half of mobile's chef-menu-store `load`. Empty when there's no kitchen.
+ */
+export const fetchMyDishes = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<Dish[]> => {
+    const supabase = getSupabaseServerClient()
+    const { data: auth } = await supabase.auth.getUser()
+    if (!auth.user) return []
+    const { data: kitchen, error: kitchenError } = await supabase
+      .from('kitchens')
+      .select('id')
+      .eq('owner_id', auth.user.id)
+      .maybeSingle<{ id: string }>()
+    if (kitchenError) throw new Error(kitchenError.message)
+    if (!kitchen) return []
+    const { data, error } = await supabase
+      .from('dishes')
+      .select(DISH_COLUMNS)
+      .eq('kitchen_id', kitchen.id)
+      .order('created_at', { ascending: false })
+    if (error) throw new Error(error.message)
+    return (data as unknown as DishRow[]).map(rowToDish)
+  },
+)

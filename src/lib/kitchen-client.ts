@@ -1,4 +1,5 @@
 import { getSupabaseBrowserClient } from './supabase/client'
+import { uploadImage } from './image-upload'
 import type { KitchenEdit } from './catalog'
 
 /**
@@ -83,39 +84,13 @@ export async function updateKitchenPrivate(
   if (error) throw new Error(error.message)
 }
 
-function extensionFor(file: File): string {
-  const fromName = file.name.split('.').pop()?.toLowerCase()
-  if (fromName && /^[a-z0-9]{2,5}$/.test(fromName)) return fromName
-  switch (file.type) {
-    case 'image/png':
-      return 'png'
-    case 'image/webp':
-      return 'webp'
-    case 'image/heic':
-      return 'heic'
-    default:
-      return 'jpg'
-  }
-}
-
 /**
  * Upload a picked image to the public `kitchen-photos` bucket and return its
- * public URL. Keyed `<kitchenId>/<timestamp>-<rand>.<ext>` like mobile's
- * image-upload.ts. The URL only goes live once the kitchen row is saved.
+ * public URL. The URL only goes live once the kitchen row is saved.
  */
-export async function uploadKitchenPhoto(
+export function uploadKitchenPhoto(
   file: File,
   kitchenId: string,
 ): Promise<string> {
-  const supabase = getSupabaseBrowserClient()
-  const path = `${kitchenId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensionFor(file)}`
-  const { error } = await supabase.storage
-    .from('kitchen-photos')
-    .upload(path, file, {
-      contentType: file.type || 'image/jpeg',
-      upsert: false,
-    })
-  if (error) throw new Error(error.message)
-  return supabase.storage.from('kitchen-photos').getPublicUrl(path).data
-    .publicUrl
+  return uploadImage('kitchen-photos', kitchenId, file)
 }
