@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { Button } from '#/components/ui/Button'
-import { TextField } from '#/components/ui/Field'
+import { PasswordField, TextField } from '#/components/ui/Field'
 import { FormError } from '#/components/ui/FormError'
 import { signIn } from '#/lib/auth'
 import { fetchSession } from '#/lib/session'
@@ -68,9 +68,8 @@ function SignIn() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="current-password"
           required
           value={password}

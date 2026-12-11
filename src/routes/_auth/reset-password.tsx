@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { Button, buttonClass } from '#/components/ui/Button'
-import { TextField } from '#/components/ui/Field'
+import { PasswordField } from '#/components/ui/Field'
 import { FormError } from '#/components/ui/FormError'
 import { signOut, updatePassword } from '#/lib/auth'
 import { fetchSession } from '#/lib/session'
@@ -163,9 +163,8 @@ function ResetPassword() {
       </p>
       <form className="mt-8 flex flex-col gap-4" onSubmit={onSubmit}>
         <FormError message={error} />
-        <TextField
+        <PasswordField
           label="New password"
-          type="password"
           autoComplete="new-password"
           required
           minLength={MIN_PASSWORD}
@@ -173,9 +172,8 @@ function ResetPassword() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <TextField
+        <PasswordField
           label="Confirm new password"
-          type="password"
           autoComplete="new-password"
           required
           value={confirm}

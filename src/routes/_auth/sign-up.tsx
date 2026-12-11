@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { EnvelopeSimpleIcon } from '@phosphor-icons/react'
 import { Button } from '#/components/ui/Button'
-import { ChoiceGroup, TextField } from '#/components/ui/Field'
+import { ChoiceGroup, PasswordField, TextField } from '#/components/ui/Field'
 import { FormError } from '#/components/ui/FormError'
 import { signUp } from '#/lib/auth'
 import { TERMS_URL } from '#/lib/terms'
@@ -128,9 +128,8 @@ function SignUp() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="new-password"
           required
           minLength={8}
