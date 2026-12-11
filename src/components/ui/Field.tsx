@@ -1,33 +1,45 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type {
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from 'react'
+import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react'
 import { cx } from '#/lib/cx'
 
 export const controlClass =
   'w-full rounded-control border border-line bg-surface px-3 text-sm text-fg placeholder:text-fg-subtle transition-colors duration-200 hover:border-line-strong focus:border-brand focus:outline-none'
 
-/** Label above, control, then hint or error below. */
+/**
+ * Label above, control, then hint or error below. A required control gets a
+ * red asterisk after its label (screen readers already announce "required"
+ * from the input). Mark optional fields "(optional)" in the label instead.
+ */
 function FieldShell({
   id,
   label,
   hint,
   error,
+  required,
   children,
 }: {
   id: string
   label: string
   hint?: ReactNode
   error?: string
+  required?: boolean
   children: ReactNode
 }) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[13px] font-medium text-fg">
         {label}
+        {required ? (
+          <span aria-hidden="true" className="ml-0.5 text-negative">
+            *
+          </span>
+        ) : null}
       </label>
       {children}
       {error ? (
@@ -50,13 +62,67 @@ export function TextField({
 }: Common & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId()
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
+    <FieldShell
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      required={rest.required}
+    >
       <input
         id={id}
         aria-invalid={error ? true : undefined}
         className={cx(controlClass, 'h-10', className)}
         {...rest}
       />
+    </FieldShell>
+  )
+}
+
+/**
+ * Password input with a show/hide toggle. The toggle only switches the input's
+ * type; the value never leaves the field.
+ */
+export function PasswordField({
+  label,
+  hint,
+  error,
+  className,
+  ...rest
+}: Common & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const id = useId()
+  const [visible, setVisible] = useState(false)
+  return (
+    <FieldShell
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      required={rest.required}
+    >
+      <div className="relative">
+        <input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          aria-invalid={error ? true : undefined}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className={cx(controlClass, 'h-10 pr-10', className)}
+          {...rest}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-pressed={visible}
+          aria-controls={id}
+          title={visible ? 'Hide password' : 'Show password'}
+          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-control text-fg-muted transition-colors duration-200 hover:text-fg focus-visible:text-fg focus-visible:outline-none"
+        >
+          {visible ? <EyeSlashIcon size={18} /> : <EyeIcon size={18} />}
+        </button>
+      </div>
     </FieldShell>
   )
 }
@@ -70,7 +136,13 @@ export function TextArea({
 }: Common & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const id = useId()
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
+    <FieldShell
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      required={rest.required}
+    >
       <textarea
         id={id}
         rows={4}
@@ -91,7 +163,13 @@ export function SelectField({
 }: Common & SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId()
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
+    <FieldShell
+      id={id}
+      label={label}
+      hint={hint}
+      error={error}
+      required={rest.required}
+    >
       <select id={id} className={cx(controlClass, 'h-10', className)} {...rest}>
         {children}
       </select>
