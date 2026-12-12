@@ -69,6 +69,10 @@ export type Order = {
   deliveryFee: number
   /** Top of the range the order was quoted at; `null` for a fixed fee. */
   deliveryFeeMax: number | null
+  /** Cents a promo code took off the food; 0 without one. `total` already has it off. */
+  discount: number
+  /** The promo code used, as stored on the order; empty without one. */
+  promoCode: string
   total: number
   paymentMethod: PaymentMethod
   paidAt: string | null
@@ -120,6 +124,8 @@ export type OrderRow = {
   subtotal: number
   delivery_fee: number
   delivery_fee_max: number | null
+  discount?: number | null
+  promo_code?: string | null
   total: number
   payment_method: PaymentMethod
   paid_at: string | null
@@ -137,7 +143,7 @@ export type OrderRow = {
 }
 
 export const ORDER_COLUMNS =
-  'id, code, kitchen_id, kitchen_name, status, fulfillment, timing, scheduled_for, ready_by, revised_ready_by, delay_count, custom_request_id, customer_name, customer_phone, delivery_address, delivery_city, note, subtotal, delivery_fee, delivery_fee_max, total, payment_method, paid_at, pickup_address, etransfer_email, kitchen_note, cancelled_by, cancel_reason, created_at, responded_at, completed_at, cancelled_at, order_items(id, dish_id, name, unit_price, quantity, line_total, list_price, option_id, option_label)'
+  'id, code, kitchen_id, kitchen_name, status, fulfillment, timing, scheduled_for, ready_by, revised_ready_by, delay_count, custom_request_id, customer_name, customer_phone, delivery_address, delivery_city, note, subtotal, delivery_fee, delivery_fee_max, discount, promo_code, total, payment_method, paid_at, pickup_address, etransfer_email, kitchen_note, cancelled_by, cancel_reason, created_at, responded_at, completed_at, cancelled_at, order_items(id, dish_id, name, unit_price, quantity, line_total, list_price, option_id, option_label)'
 
 export function rowToOrder(
   row: OrderRow,
@@ -164,6 +170,8 @@ export function rowToOrder(
     subtotal: row.subtotal,
     deliveryFee: row.delivery_fee,
     deliveryFeeMax: row.delivery_fee_max,
+    discount: row.discount ?? 0,
+    promoCode: row.promo_code ?? '',
     total: row.total,
     paymentMethod: row.payment_method,
     paidAt: row.paid_at,
@@ -206,6 +214,8 @@ export type OrderRequest = {
   customerPhone: string
   note?: string
   paymentMethod: PaymentMethod
+  /** Checked again by `place_order`; omit for no code. */
+  promoCode?: string
 }
 
 export function orderRequestToPayload(r: OrderRequest) {
@@ -226,6 +236,7 @@ export function orderRequestToPayload(r: OrderRequest) {
     customer_phone: r.customerPhone,
     note: r.note ?? null,
     payment_method: r.paymentMethod,
+    promo_code: r.promoCode ?? null,
   }
 }
 
