@@ -28,6 +28,10 @@ import {
   preorderDays,
 } from '#/lib/ordering-schedule'
 import type { PreorderDay } from '#/lib/ordering-schedule'
+import {
+  readCheckoutDetails,
+  saveCheckoutDetails,
+} from '#/lib/checkout-details'
 import { requireSession } from '#/lib/session'
 import { useArea, useCatalog } from '#/lib/useCatalog'
 import { useSession } from '#/lib/useSession'
@@ -39,34 +43,6 @@ export const Route = createFileRoute('/_store/checkout')({
 })
 
 const PHONE_COUNTRY = 'CA'
-const DETAILS_KEY = 'potlly.checkoutDetails'
-
-/** Remembered between orders, like mobile's cart-store `details`. */
-interface CheckoutDetails {
-  fulfillment: Fulfillment
-  deliveryAddress: string
-  customerName: string
-  customerPhone: string
-  paymentMethod: PaymentMethod
-}
-
-function readDetails(): Partial<CheckoutDetails> {
-  try {
-    const raw = window.localStorage.getItem(DETAILS_KEY)
-    return raw ? (JSON.parse(raw) as Partial<CheckoutDetails>) : {}
-  } catch {
-    return {}
-  }
-}
-
-function saveDetails(details: CheckoutDetails) {
-  try {
-    window.localStorage.setItem(DETAILS_KEY, JSON.stringify(details))
-  } catch {
-    // Not critical: the form just starts blank next time.
-  }
-}
-
 function Checkout() {
   const cart = useCartView()
   const { kitchens } = useCatalog()
@@ -101,7 +77,7 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
   const cart = useCartView()
   const session = useSession()
   const navigate = useNavigate()
-  const [saved] = useState(readDetails)
+  const [saved] = useState(readCheckoutDetails)
 
   const [fulfillment, setFulfillment] = useState<Fulfillment>(() =>
     !kitchen.offersDelivery
@@ -206,7 +182,7 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
         paymentMethod: payment,
         promoCode: promo?.code,
       })
-      saveDetails({
+      saveCheckoutDetails({
         fulfillment,
         deliveryAddress: address.trim(),
         customerName: name.trim(),
