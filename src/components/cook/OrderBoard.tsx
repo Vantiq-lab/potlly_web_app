@@ -314,7 +314,7 @@ export function OrderCard({
       </Link>
       <p className="mt-0.5 font-display text-[22px] font-semibold tracking-tight text-fg tabular-nums">
         {max !== null
-          ? `${formatPrice(order.total)} to ${formatPrice(order.subtotal + max)}`
+          ? `${formatPrice(order.total)} to ${formatPrice(order.subtotal - order.discount + max)}`
           : formatPrice(order.total)}
       </p>
 

@@ -11,6 +11,7 @@ import {
   RankingIcon,
   StorefrontIcon,
   TagIcon,
+  TicketIcon,
   TrophyIcon,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
@@ -57,6 +58,7 @@ export const cookNav: NavGroup[] = [
     label: 'Kitchen',
     items: [
       { to: '/cook/kitchen', label: 'Kitchen profile', icon: StorefrontIcon },
+      { to: '/cook/promo-codes', label: 'Promo codes', icon: TicketIcon },
       { to: '/cook/reviews', label: 'Reviews', icon: ChatCircleTextIcon },
       { to: '/cook/challenge', label: 'Challenge', icon: TrophyIcon },
       { to: '/cook/leaderboard', label: 'Leaderboard', icon: RankingIcon },
