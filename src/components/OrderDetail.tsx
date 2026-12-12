@@ -92,6 +92,12 @@ export function OrderItemsCard({ order }: { order: Order }) {
       </ul>
       <dl className="mt-3 flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
         <Row label="Subtotal" value={formatPrice(order.subtotal)} />
+        {order.discount > 0 ? (
+          <Row
+            label={order.promoCode ? `Promo ${order.promoCode}` : 'Promo'}
+            value={`-${formatPrice(order.discount)}`}
+          />
+        ) : null}
         {order.fulfillment === 'delivery' ? (
           <Row
             label={max !== null ? 'Delivery (cook confirms)' : 'Delivery'}
@@ -109,7 +115,7 @@ export function OrderItemsCard({ order }: { order: Order }) {
           strong
           value={
             max !== null
-              ? `${formatPrice(order.total)} to ${formatPrice(order.subtotal + max)}`
+              ? `${formatPrice(order.total)} to ${formatPrice(order.subtotal - order.discount + max)}`
               : formatPrice(order.total)
           }
         />

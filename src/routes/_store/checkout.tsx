@@ -16,10 +16,12 @@ import { CartSummary } from '#/components/store/CartSummary'
 import { useCartView } from '#/lib/useCartView'
 import { getKitchen } from '#/lib/catalog'
 import type { Kitchen } from '#/lib/catalog'
-import { formatFeeRange } from '#/lib/format'
+import { formatFeeRange, formatPrice } from '#/lib/format'
 import { PAYMENT_METHODS } from '#/lib/ordering'
 import type { Fulfillment, OrderTiming, PaymentMethod } from '#/lib/ordering'
 import { placeOrder } from '#/lib/orders-client'
+import { checkPromoCode, describePromo, promoDiscount } from '#/lib/promo-codes'
+import type { PromoOffer } from '#/lib/promo-codes'
 import {
   canOrderNow,
   formatSlotTime,
@@ -120,6 +122,10 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
   const [submitting, setSubmitting] = useState(false)
   const [showErrors, setShowErrors] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [promoInput, setPromoInput] = useState('')
+  const [promo, setPromo] = useState<PromoOffer | null>(null)
+  const [promoError, setPromoError] = useState<string | null>(null)
+  const [checkingPromo, setCheckingPromo] = useState(false)
 
   // Computed once per visit; a slot that passes meanwhile is caught by the server.
   const [now] = useState(() => new Date())
@@ -147,6 +153,10 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
   const soldOut = cart.soldOut
   const parsedPhone = parsePhoneNumberFromString(phone, PHONE_COUNTRY)
   const phoneOk = !!parsedPhone?.isValid()
+  // Preview only: place_order checks the code again and is the authority.
+  const promoMeetsMin = !promo || cart.subtotal >= promo.minSubtotal
+  const discount =
+    promo && promoMeetsMin ? promoDiscount(promo, cart.subtotal) : 0
 
   const problems = {
     soldOut: soldOut.length > 0,
@@ -154,6 +164,7 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
     address: fulfillment === 'delivery' && (!address.trim() || !city.trim()),
     name: !name.trim(),
     phone: !phoneOk,
+    promo: !promoMeetsMin,
   }
   const canSend = !Object.values(problems).some(Boolean)
 
@@ -166,7 +177,9 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
           ? 'Remove sold-out dishes first.'
           : problems.timing
             ? 'Choose when you want it.'
-            : 'Fill in the highlighted details.',
+            : problems.promo && promo
+              ? `Spend ${formatPrice(promo.minSubtotal)} on food to use ${promo.code}, or remove the code.`
+              : 'Fill in the highlighted details.',
       )
       return
     }
@@ -191,6 +204,7 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
         customerPhone: parsedPhone.number,
         note: note.trim() || undefined,
         paymentMethod: payment,
+        promoCode: promo?.code,
       })
       saveDetails({
         fulfillment,
@@ -214,6 +228,26 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
         err instanceof Error ? err.message : 'Could not send your order.',
       )
       setSubmitting(false)
+    }
+  }
+
+  async function onApplyPromo() {
+    const code = promoInput.trim()
+    if (!code || checkingPromo) return
+    setCheckingPromo(true)
+    setPromoError(null)
+    try {
+      const offer = await checkPromoCode(kitchen.id, code)
+      setPromo(offer)
+      setPromoInput('')
+      toast.success(`${offer.code} applied`)
+    } catch (err) {
+      // check_promo_code's messages are written for customers.
+      setPromoError(
+        err instanceof Error ? err.message : 'Could not check that code.',
+      )
+    } finally {
+      setCheckingPromo(false)
     }
   }
 
@@ -434,11 +468,77 @@ function CheckoutForm({ kitchen }: { kitchen: Kitchen }) {
             />
           </Card>
 
+          <Card className="flex flex-col gap-3 p-5">
+            <p className="text-[13px] font-medium text-fg">Promo code</p>
+            {promo ? (
+              <div className="flex items-start justify-between gap-3 rounded-tile border border-line px-3.5 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold tracking-wide text-fg">
+                    {promo.code}
+                  </p>
+                  <p className="text-xs text-fg-muted">
+                    {describePromo(promo)}
+                  </p>
+                  {!promoMeetsMin ? (
+                    <p className="mt-1 text-xs font-medium text-negative">
+                      Add {formatPrice(promo.minSubtotal - cart.subtotal)} more
+                      food to use this code.
+                    </p>
+                  ) : null}
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPromo(null)}
+                >
+                  Remove
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <TextField
+                    label="Have a code?"
+                    value={promoInput}
+                    onChange={(e) => {
+                      setPromoInput(e.target.value)
+                      setPromoError(null)
+                    }}
+                    onKeyDown={(e) => {
+                      // Apply instead of submitting the whole order.
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        void onApplyPromo()
+                      }
+                    }}
+                    placeholder="e.g. POTIGA"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    maxLength={24}
+                    error={promoError ?? undefined}
+                  />
+                </div>
+                <Button
+                  variant="secondary"
+                  className="mt-[26px]"
+                  disabled={!promoInput.trim() || checkingPromo}
+                  onClick={() => void onApplyPromo()}
+                >
+                  {checkingPromo ? 'Checking...' : 'Apply'}
+                </Button>
+              </div>
+            )}
+          </Card>
+
           {sendButton('lg:hidden')}
         </form>
 
         <aside className="flex flex-col gap-3 lg:sticky lg:top-24 lg:h-fit">
-          <CartSummary showCheckout={false} />
+          <CartSummary
+            showCheckout={false}
+            discount={discount}
+            promoCode={promo?.code}
+          />
           {sendButton('hidden lg:inline-flex')}
           <p className="text-xs text-fg-muted">
             The kitchen accepts or declines your request. You'll see updates on
