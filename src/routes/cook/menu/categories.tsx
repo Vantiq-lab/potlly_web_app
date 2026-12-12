@@ -5,15 +5,17 @@ import { Card } from '#/components/ui/Card'
 import { CATEGORY_ICONS } from '#/components/domain'
 import { CATEGORIES } from '#/lib/catalog-constants'
 import { formatPrice } from '#/lib/format'
-import { dishesFor, myKitchen } from '#/lib/mock'
+import { fetchMyDishes } from '#/lib/catalog-server'
 
 export const Route = createFileRoute('/cook/menu/categories')({
+  loader: () => fetchMyDishes(),
+  head: () => ({ meta: [{ title: 'Categories | Potlly' }] }),
   component: MenuCategories,
 })
 
 /** Categories are a shared taxonomy (categories table); chefs assign dishes, they can't create categories. */
 function MenuCategories() {
-  const mine = dishesFor(myKitchen.id)
+  const mine = Route.useLoaderData()
   return (
     <>
       <PageHeader
@@ -23,7 +25,7 @@ function MenuCategories() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {CATEGORIES.map((c) => {
           const Icon = CATEGORY_ICONS[c.slug]
-          const inCat = mine.filter((d) => d.category === c.slug)
+          const inCat = mine.filter((d) => d.categorySlug === c.slug)
           return (
             <Card key={c.slug} className="flex flex-col p-4">
               <div className="flex items-center gap-3">
@@ -47,6 +49,7 @@ function MenuCategories() {
                     >
                       <span className="flex-1 truncate">{d.name}</span>
                       <span className="text-fg-muted tabular-nums">
+                        {d.options.length ? 'From ' : ''}
                         {formatPrice(d.price)}
                       </span>
                       <CaretRightIcon size={12} className="text-fg-subtle" />
