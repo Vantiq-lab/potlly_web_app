@@ -310,3 +310,27 @@ export function useUnreadByOrder(role: MessageRole): Record<string, number> {
     return out
   }, [byOrder, readAt, role])
 }
+
+/**
+ * Flag a message from the other side for admin review (mobile's long-press
+ * report). `content_reports` is insert-only, so nothing reads it back; the
+ * snapshot keeps the text in case the thread changes before review.
+ */
+export async function reportOrderMessage(params: {
+  messageId: string
+  kitchenId: string | null
+  body: string
+}) {
+  const supabase = getSupabaseBrowserClient()
+  const { data: auth } = await supabase.auth.getUser()
+  if (!auth.user) throw new Error('Sign in to report content')
+  const { error } = await supabase.from('content_reports').insert({
+    reporter_id: auth.user.id,
+    target_type: 'order_message',
+    target_id: params.messageId,
+    kitchen_id: params.kitchenId,
+    details: null,
+    content_snapshot: { body: params.body },
+  })
+  if (error) throw new Error(error.message)
+}
