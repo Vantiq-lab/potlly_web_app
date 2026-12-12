@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
 import {
   ArrowUpRightIcon,
@@ -21,12 +20,8 @@ import type { Order } from '#/lib/ordering'
 import { useSession } from '#/lib/useSession'
 import { fetchKitchenReviews } from '#/lib/catalog-server'
 import { relativeTimeSince } from '#/lib/catalog-constants'
-import {
-  buildLadder,
-  fetchMyPoints,
-  firstOpenRequirement,
-} from '#/lib/kitchen-points'
-import type { PointsSummary } from '#/lib/kitchen-points'
+import { buildLadder, firstOpenRequirement } from '#/lib/kitchen-points'
+import { useKitchenPoints } from '#/lib/kitchen-points-client'
 
 export const Route = createFileRoute('/cook/')({
   loader: async () => {
@@ -43,28 +38,6 @@ export const Route = createFileRoute('/cook/')({
 const cookRoute = getRouteApi('/cook')
 const WEEK_MS = 7 * 86_400_000
 
-/**
- * The chef's points (`get_my_points`), read in the browser like mobile's
- * kitchen-points-store. Null until loaded or if the read fails, so the card
- * never flashes a made-up zero.
- */
-function useMyPoints(enabled: boolean): PointsSummary | null {
-  const [summary, setSummary] = useState<PointsSummary | null>(null)
-  useEffect(() => {
-    if (!enabled) return
-    let live = true
-    fetchMyPoints()
-      .then((s) => {
-        if (live) setSummary(s)
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [enabled])
-  return summary
-}
-
 const isLive = (o: Order) => o.status !== 'declined' && o.status !== 'cancelled'
 const sameDay = (iso: string, day: Date) =>
   new Date(iso).toDateString() === day.toDateString()
@@ -78,7 +51,10 @@ function CookHome() {
   const data = Route.useLoaderData()
   const { kitchen } = cookRoute.useLoaderData()
   const session = useSession()
-  const points = useMyPoints(kitchen !== null)
+  // Read in the browser, like mobile; null until loaded so it never shows a made-up zero.
+  const { data: points, error: pointsError } = useKitchenPoints(
+    kitchen !== null,
+  )
   // Live, so the counts and board preview move as orders arrive.
   const { orders } = useKitchenOrders({
     initial: data.orders,
@@ -194,7 +170,9 @@ function CookHome() {
           value={points ? points.lifetime.toLocaleString('en-CA') : '-'}
           caption={
             !points || !ladder
-              ? 'Loading your points'
+              ? pointsError
+                ? 'Points are unavailable right now'
+                : 'Loading your points'
               : ladder.next
                 ? ladder.pointsToGo > 0
                   ? `${ladder.pointsToGo.toLocaleString('en-CA')} pts to voucher ${ladder.next.tier}`
