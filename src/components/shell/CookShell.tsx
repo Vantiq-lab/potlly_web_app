@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { Link, getRouteApi, useRouterState } from '@tanstack/react-router'
 import {
   ArrowSquareOutIcon,
-  BellIcon,
   CaretLeftIcon,
   CaretRightIcon,
   ListIcon,
@@ -12,11 +11,13 @@ import {
   XIcon,
 } from '@phosphor-icons/react'
 import { Logo } from './Logo'
+import { NotificationsBell } from './NotificationsBell'
 import { cookFooterNav, cookNav, cookPageLabel } from './cookNav'
 import type { NavItem } from './cookNav'
 import ThemeToggle from '../ThemeToggle'
 import { IconButton } from '../ui/Button'
 import { cx } from '#/lib/cx'
+import { useSession } from '#/lib/useSession'
 import { isOpenNow } from '#/lib/ordering-schedule'
 import {
   useOrderMessagesLive,
@@ -193,6 +194,7 @@ function TopBar({
   pageLabel: string
   onMenu: () => void
 }) {
+  const session = useSession()
   return (
     <header className="sticky top-0 z-30 flex h-16 print:hidden items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       <IconButton label="Open menu" onClick={onMenu} className="lg:hidden">
@@ -237,10 +239,13 @@ function TopBar({
           <ArrowSquareOutIcon size={16} />
           Storefront
         </Link>
-        <IconButton label="Notifications" className="relative">
-          <BellIcon size={18} />
-          <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-brand" />
-        </IconButton>
+        {session ? (
+          <NotificationsBell
+            userId={session.userId}
+            className="size-8"
+            iconSize={18}
+          />
+        ) : null}
         <ThemeToggle />
         <KitchenOpenSwitch />
       </div>
