@@ -35,7 +35,7 @@ function KitchenLayout() {
                 { to: '/cook/kitchen/delivery', label: 'Delivery' },
                 { to: '/cook/kitchen/ordering', label: 'Ordering' },
                 { to: '/cook/kitchen/payment', label: 'Pickup and payment' },
-                { to: '/cook/kitchen/preview', label: 'Public preview' },
+                { to: '/cook/kitchen/preview', label: 'Visibility' },
               ]}
             />
           </div>

@@ -140,7 +140,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
       <div className="border-t border-line p-3">
         <Link
-          to="/cook/kitchen"
+          to={kitchen?.isPublished ? '/cook/kitchen' : '/cook/kitchen/preview'}
           className="flex items-center gap-3 rounded-tile border border-line bg-surface-raised p-2.5 transition-colors hover:bg-surface-hover"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-display text-sm font-semibold text-brand">

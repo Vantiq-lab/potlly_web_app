@@ -106,6 +106,22 @@ function CookHome() {
         }
       />
 
+      {kitchen && !kitchen.isPublished ? (
+        <Card className="mb-6 flex flex-wrap items-center justify-between gap-3 border-warning p-5">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-fg">
+              Your kitchen is hidden from customers
+            </h2>
+            <p className="text-[13px] text-fg-muted">
+              Customers can't find or order from it until you publish it.
+            </p>
+          </div>
+          <ButtonLink to="/cook/kitchen/preview" size="sm">
+            Go live
+          </ButtonLink>
+        </Card>
+      ) : null}
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={<ReceiptIcon size={20} weight="fill" className="text-brand" />}
