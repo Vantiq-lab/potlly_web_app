@@ -29,8 +29,13 @@ export default [
       'src/lib/kitchen-location.ts',
       'src/lib/custom-requests.ts',
       'src/lib/kitchen-points.ts',
+      'src/lib/notification-prefs.ts',
+      'src/lib/account-status.ts',
     ],
-    rules: { '@typescript-eslint/no-unnecessary-condition': 'off' },
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+      '@typescript-eslint/no-unnecessary-type-assertion': 'off',
+    },
   },
   {
     // Mobile's parser helpers reuse field names (gates, standing, reward).

@@ -1,33 +1,36 @@
-import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '#/components/ui/PageHeader'
-import { Card } from '#/components/ui/Card'
-import { Toggle } from '#/components/ui/Field'
+import { NotificationPrefsCards } from '#/components/account/NotificationPrefsCards'
+import { CUSTOMER_NOTIFICATION_OPTIONS } from '#/lib/notification-prefs'
+import { fetchMyNotificationPrefs } from '#/lib/profile-server'
 import { requireSession } from '#/lib/session'
+import { useSession } from '#/lib/useSession'
 
 export const Route = createFileRoute('/_store/account/notifications')({
   beforeLoad: ({ context, location }) =>
     requireSession(context.session, location.href),
+  loader: () => fetchMyNotificationPrefs(),
+  head: () => ({ meta: [{ title: 'Email and news | Potlly' }] }),
   component: Prefs,
 })
 
-// TODO(data): profiles.notification_prefs.productNews
+/** What a customer can turn on (mobile's CUSTOMER_NOTIFICATION_OPTIONS). */
 function Prefs() {
-  const [news, setNews] = useState(true)
+  const prefs = Route.useLoaderData()
+  const session = useSession()
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
         title="Email and news"
-        description="Order updates always show in your inbox on Potlly."
+        description="Updates about your orders always reach you. This is only for news from Potlly."
       />
-      <Card className="p-5">
-        <Toggle
-          label="Potlly news and offers"
-          description="New kitchens in your city, seasonal menus and promotions."
-          checked={news}
-          onChange={setNews}
+      {prefs && session ? (
+        <NotificationPrefsCards
+          userId={session.userId}
+          initial={prefs}
+          groups={[{ options: CUSTOMER_NOTIFICATION_OPTIONS }]}
         />
-      </Card>
+      ) : null}
     </div>
   )
 }

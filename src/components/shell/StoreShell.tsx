@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
-  BellIcon,
   CookingPotIcon,
   HandbagIcon,
   MagnifyingGlassIcon,
   UserCircleIcon,
 } from '@phosphor-icons/react'
 import { Logo } from './Logo'
+import { NotificationsBell } from './NotificationsBell'
 import { CartSwitchDialog } from '../store/CartSwitchDialog'
 import { AreaPicker } from '../store/AreaPicker'
 import ThemeToggle from '../ThemeToggle'
@@ -102,13 +102,7 @@ function StoreHeader() {
             </Link>
           ) : null}
           {session ? (
-            <Link
-              to="/notifications"
-              aria-label="Notifications"
-              className="flex size-9 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-            >
-              <BellIcon size={19} />
-            </Link>
+            <NotificationsBell userId={session.userId} className="size-9" />
           ) : null}
           <ThemeToggle />
           {session ? (
