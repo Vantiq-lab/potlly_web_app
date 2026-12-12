@@ -1,25 +1,37 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { FlagIcon, ProhibitIcon } from '@phosphor-icons/react'
 import { PageHeader } from '#/components/ui/PageHeader'
 import { Card } from '#/components/ui/Card'
-import { Button } from '#/components/ui/Button'
 import { SegmentTabs } from '#/components/ui/Tabs'
 import { Meter } from '#/components/ui/StatCard'
 import { Stars } from '#/components/domain'
 import { DishReviewCard } from '#/components/cook/DishReviewCard'
+import { KitchenReviewCard } from '#/components/cook/KitchenReviewCard'
 import { dishRatingLines } from '#/lib/dish-reviews'
 import { fetchKitchenDishReviews } from '#/lib/dish-reviews-server'
-import { fetchKitchen, fetchMyKitchen } from '#/lib/catalog-server'
-import { myKitchen, reviews } from '#/lib/mock'
+import {
+  fetchKitchen,
+  fetchKitchenReviews,
+  fetchMyKitchen,
+} from '#/lib/catalog-server'
 import type { DishReview } from '#/lib/dish-reviews'
 
 export const Route = createFileRoute('/cook/reviews')({
-  // Dish reviews are live; the kitchen reviews below are still placeholders.
+  // Mirrors mobile's chef-reviews-store: the anonymised kitchen_reviews view
+  // and dish_reviews_public, both filtered to the chef's own kitchen.
   loader: async () => {
     const kitchen = await fetchMyKitchen()
-    if (!kitchen) return { dishReviews: [], dishRatings: [] }
-    const [dishReviews, page] = await Promise.all([
+    if (!kitchen) {
+      return {
+        reviews: [],
+        rating: 0,
+        ratingCount: 0,
+        dishReviews: [],
+        dishRatings: [],
+      }
+    }
+    const [reviews, dishReviews, page] = await Promise.all([
+      fetchKitchenReviews({ data: kitchen.id }),
       fetchKitchenDishReviews({ data: kitchen.id }),
       fetchKitchen({ data: kitchen.id }),
     ])
@@ -31,17 +43,26 @@ export const Route = createFileRoute('/cook/reviews')({
       rating: d.rating,
       ratingCount: d.ratingCount,
     }))
-    return { dishReviews, dishRatings }
+    // kitchens.rating / rating_count are kept by a trigger; never computed here.
+    return {
+      reviews,
+      rating: kitchen.rating,
+      ratingCount: kitchen.ratingCount,
+      dishReviews,
+      dishRatings,
+    }
   },
+  head: () => ({ meta: [{ title: 'Reviews | Potlly' }] }),
   component: CookReviews,
 })
 
-// TODO(data): R kitchen_reviews; W rpc reply_to_review; report -> content_reports; block -> rpc block_review_author.
 function CookReviews() {
-  const { dishReviews, dishRatings } = Route.useLoaderData()
+  const { reviews, rating, ratingCount, dishReviews, dishRatings } =
+    Route.useLoaderData()
   const [tab, setTab] = useState<'kitchen' | 'dishes'>('kitchen')
   const [filter, setFilter] = useState<'all' | 'unanswered'>('all')
   const list = reviews.filter((r) => filter === 'all' || !r.reply)
+  const unanswered = reviews.filter((r) => !r.reply).length
   const dist = [5, 4, 3, 2, 1].map((n) => ({
     n,
     count: reviews.filter((r) => r.rating === n).length,
@@ -59,22 +80,27 @@ function CookReviews() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'kitchen', label: 'Kitchen' },
+            { value: 'kitchen', label: 'Kitchen', count: reviews.length },
             { value: 'dishes', label: 'Dishes', count: dishReviews.length },
           ]}
         />
       </div>
       {tab === 'dishes' ? (
         <DishReviewsPanel items={dishReviews} ratings={dishRatings} />
+      ) : reviews.length === 0 ? (
+        <p className="rounded-card border border-dashed border-line px-4 py-12 text-center text-sm text-fg-muted">
+          No kitchen reviews yet. Customers can review your kitchen once they
+          have ordered.
+        </p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
           <Card className="h-fit p-5">
             <p className="font-display text-5xl font-semibold tracking-tight text-fg">
-              {myKitchen.rating.toFixed(1)}
+              {ratingCount > 0 ? rating.toFixed(1) : '-'}
             </p>
-            <Stars value={Math.round(myKitchen.rating)} />
+            <Stars value={Math.round(rating)} />
             <p className="mt-1 text-sm text-fg-muted">
-              {myKitchen.ratingCount} reviews
+              {ratingCount} {ratingCount === 1 ? 'rating' : 'ratings'}
             </p>
             <ul className="mt-5 flex flex-col gap-2">
               {dist.map((d) => (
@@ -107,63 +133,18 @@ function CookReviews() {
                 {
                   value: 'unanswered',
                   label: 'Needs a reply',
-                  count: reviews.filter((r) => !r.reply).length,
+                  count: unanswered,
                 },
               ]}
             />
             {list.map((r) => (
-              <Card key={r.id} className="p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <Stars value={r.rating} />
-                  <span className="text-xs text-fg-subtle">{r.createdAt}</span>
-                </div>
-                <p className="mt-3 text-[15px] text-fg">{r.body}</p>
-                {r.reply ? (
-                  <div className="mt-4 rounded-tile border-l-2 border-brand bg-surface-sunken px-4 py-3">
-                    <p className="text-xs font-medium text-fg-muted">
-                      Your reply
-                    </p>
-                    <p className="mt-1 text-sm text-fg">{r.reply}</p>
-                  </div>
-                ) : (
-                  <form
-                    className="mt-4 flex flex-col gap-2"
-                    onSubmit={(e) => e.preventDefault()}
-                  >
-                    <label
-                      htmlFor={`reply-${r.id}`}
-                      className="text-[13px] font-medium text-fg"
-                    >
-                      Reply publicly
-                    </label>
-                    <textarea
-                      id={`reply-${r.id}`}
-                      rows={2}
-                      className="rounded-control border border-line bg-surface px-3 py-2 text-sm text-fg focus:border-brand focus:outline-none"
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button size="sm" type="submit">
-                        Post reply
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        icon={<FlagIcon size={14} />}
-                      >
-                        Report
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        icon={<ProhibitIcon size={14} />}
-                      >
-                        Block reviewer
-                      </Button>
-                    </div>
-                  </form>
-                )}
-              </Card>
+              <KitchenReviewCard key={`${r.id}-${r.repliedAt}`} review={r} />
             ))}
+            {list.length === 0 ? (
+              <p className="py-8 text-center text-sm text-fg-muted">
+                You've replied to every review.
+              </p>
+            ) : null}
           </div>
         </div>
       )}
