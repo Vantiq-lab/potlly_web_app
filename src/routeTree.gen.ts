@@ -60,6 +60,8 @@ import { Route as CookMenuAvailabilityRouteImport } from './routes/cook/menu/ava
 import { Route as CookMenuCategoriesRouteImport } from './routes/cook/menu/categories'
 import { Route as CookOrdersIndexRouteImport } from './routes/cook/orders/index'
 import { Route as CookOrdersIdRouteImport } from './routes/cook/orders/$id'
+import { Route as CookPromoCodesIndexRouteImport } from './routes/cook/promo-codes/index'
+import { Route as CookPromoCodesCodeIdRouteImport } from './routes/cook/promo-codes/$codeId'
 import { Route as CookRequestsIndexRouteImport } from './routes/cook/requests/index'
 import { Route as CookRequestsIdRouteImport } from './routes/cook/requests/$id'
 import { Route as CookSettingsIndexRouteImport } from './routes/cook/settings/index'
@@ -327,6 +329,16 @@ const CookOrdersIdRoute = CookOrdersIdRouteImport.update({
   path: '/orders/$id',
   getParentRoute: () => CookRoute,
 } as any)
+const CookPromoCodesIndexRoute = CookPromoCodesIndexRouteImport.update({
+  id: '/promo-codes/',
+  path: '/promo-codes/',
+  getParentRoute: () => CookRoute,
+} as any)
+const CookPromoCodesCodeIdRoute = CookPromoCodesCodeIdRouteImport.update({
+  id: '/promo-codes/$codeId',
+  path: '/promo-codes/$codeId',
+  getParentRoute: () => CookRoute,
+} as any)
 const CookRequestsIndexRoute = CookRequestsIndexRouteImport.update({
   id: '/requests/',
   path: '/requests/',
@@ -434,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/cook/menu/availability': typeof CookMenuAvailabilityRoute
   '/cook/menu/categories': typeof CookMenuCategoriesRoute
   '/cook/orders/$id': typeof CookOrdersIdRoute
+  '/cook/promo-codes/$codeId': typeof CookPromoCodesCodeIdRoute
   '/cook/requests/$id': typeof CookRequestsIdRoute
   '/cook/settings/feedback': typeof CookSettingsFeedbackRoute
   '/cook/settings/help': typeof CookSettingsHelpRoute
@@ -445,6 +458,7 @@ export interface FileRoutesByFullPath {
   '/cook/kitchen/': typeof CookKitchenIndexRoute
   '/cook/menu/': typeof CookMenuIndexRoute
   '/cook/orders/': typeof CookOrdersIndexRoute
+  '/cook/promo-codes/': typeof CookPromoCodesIndexRoute
   '/cook/requests/': typeof CookRequestsIndexRoute
   '/cook/settings/': typeof CookSettingsIndexRoute
   '/kitchen/$id/menu': typeof StoreKitchenIdMenuRoute
@@ -493,6 +507,7 @@ export interface FileRoutesByTo {
   '/cook/menu/availability': typeof CookMenuAvailabilityRoute
   '/cook/menu/categories': typeof CookMenuCategoriesRoute
   '/cook/orders/$id': typeof CookOrdersIdRoute
+  '/cook/promo-codes/$codeId': typeof CookPromoCodesCodeIdRoute
   '/cook/requests/$id': typeof CookRequestsIdRoute
   '/cook/settings/feedback': typeof CookSettingsFeedbackRoute
   '/cook/settings/help': typeof CookSettingsHelpRoute
@@ -504,6 +519,7 @@ export interface FileRoutesByTo {
   '/cook/kitchen': typeof CookKitchenIndexRoute
   '/cook/menu': typeof CookMenuIndexRoute
   '/cook/orders': typeof CookOrdersIndexRoute
+  '/cook/promo-codes': typeof CookPromoCodesIndexRoute
   '/cook/requests': typeof CookRequestsIndexRoute
   '/cook/settings': typeof CookSettingsIndexRoute
   '/kitchen/$id/menu': typeof StoreKitchenIdMenuRoute
@@ -559,6 +575,7 @@ export interface FileRoutesById {
   '/cook/menu/availability': typeof CookMenuAvailabilityRoute
   '/cook/menu/categories': typeof CookMenuCategoriesRoute
   '/cook/orders/$id': typeof CookOrdersIdRoute
+  '/cook/promo-codes/$codeId': typeof CookPromoCodesCodeIdRoute
   '/cook/requests/$id': typeof CookRequestsIdRoute
   '/cook/settings/feedback': typeof CookSettingsFeedbackRoute
   '/cook/settings/help': typeof CookSettingsHelpRoute
@@ -570,6 +587,7 @@ export interface FileRoutesById {
   '/cook/kitchen/': typeof CookKitchenIndexRoute
   '/cook/menu/': typeof CookMenuIndexRoute
   '/cook/orders/': typeof CookOrdersIndexRoute
+  '/cook/promo-codes/': typeof CookPromoCodesIndexRoute
   '/cook/requests/': typeof CookRequestsIndexRoute
   '/cook/settings/': typeof CookSettingsIndexRoute
   '/_store/kitchen/$id/menu': typeof StoreKitchenIdMenuRoute
@@ -624,6 +642,7 @@ export interface FileRouteTypes {
     | '/cook/menu/availability'
     | '/cook/menu/categories'
     | '/cook/orders/$id'
+    | '/cook/promo-codes/$codeId'
     | '/cook/requests/$id'
     | '/cook/settings/feedback'
     | '/cook/settings/help'
@@ -635,6 +654,7 @@ export interface FileRouteTypes {
     | '/cook/kitchen/'
     | '/cook/menu/'
     | '/cook/orders/'
+    | '/cook/promo-codes/'
     | '/cook/requests/'
     | '/cook/settings/'
     | '/kitchen/$id/menu'
@@ -683,6 +703,7 @@ export interface FileRouteTypes {
     | '/cook/menu/availability'
     | '/cook/menu/categories'
     | '/cook/orders/$id'
+    | '/cook/promo-codes/$codeId'
     | '/cook/requests/$id'
     | '/cook/settings/feedback'
     | '/cook/settings/help'
@@ -694,6 +715,7 @@ export interface FileRouteTypes {
     | '/cook/kitchen'
     | '/cook/menu'
     | '/cook/orders'
+    | '/cook/promo-codes'
     | '/cook/requests'
     | '/cook/settings'
     | '/kitchen/$id/menu'
@@ -748,6 +770,7 @@ export interface FileRouteTypes {
     | '/cook/menu/availability'
     | '/cook/menu/categories'
     | '/cook/orders/$id'
+    | '/cook/promo-codes/$codeId'
     | '/cook/requests/$id'
     | '/cook/settings/feedback'
     | '/cook/settings/help'
@@ -759,6 +782,7 @@ export interface FileRouteTypes {
     | '/cook/kitchen/'
     | '/cook/menu/'
     | '/cook/orders/'
+    | '/cook/promo-codes/'
     | '/cook/requests/'
     | '/cook/settings/'
     | '/_store/kitchen/$id/menu'
@@ -1133,6 +1157,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CookOrdersIdRouteImport
       parentRoute: typeof CookRoute
     }
+    '/cook/promo-codes/': {
+      id: '/cook/promo-codes/'
+      path: '/promo-codes'
+      fullPath: '/cook/promo-codes/'
+      preLoaderRoute: typeof CookPromoCodesIndexRouteImport
+      parentRoute: typeof CookRoute
+    }
+    '/cook/promo-codes/$codeId': {
+      id: '/cook/promo-codes/$codeId'
+      path: '/promo-codes/$codeId'
+      fullPath: '/cook/promo-codes/$codeId'
+      preLoaderRoute: typeof CookPromoCodesCodeIdRouteImport
+      parentRoute: typeof CookRoute
+    }
     '/cook/requests/': {
       id: '/cook/requests/'
       path: '/requests'
@@ -1368,9 +1406,11 @@ interface CookRouteChildren {
   CookMenuAvailabilityRoute: typeof CookMenuAvailabilityRoute
   CookMenuCategoriesRoute: typeof CookMenuCategoriesRoute
   CookOrdersIdRoute: typeof CookOrdersIdRoute
+  CookPromoCodesCodeIdRoute: typeof CookPromoCodesCodeIdRoute
   CookRequestsIdRoute: typeof CookRequestsIdRoute
   CookMenuIndexRoute: typeof CookMenuIndexRoute
   CookOrdersIndexRoute: typeof CookOrdersIndexRoute
+  CookPromoCodesIndexRoute: typeof CookPromoCodesIndexRoute
   CookRequestsIndexRoute: typeof CookRequestsIndexRoute
 }
 
@@ -1386,9 +1426,11 @@ const CookRouteChildren: CookRouteChildren = {
   CookMenuAvailabilityRoute: CookMenuAvailabilityRoute,
   CookMenuCategoriesRoute: CookMenuCategoriesRoute,
   CookOrdersIdRoute: CookOrdersIdRoute,
+  CookPromoCodesCodeIdRoute: CookPromoCodesCodeIdRoute,
   CookRequestsIdRoute: CookRequestsIdRoute,
   CookMenuIndexRoute: CookMenuIndexRoute,
   CookOrdersIndexRoute: CookOrdersIndexRoute,
+  CookPromoCodesIndexRoute: CookPromoCodesIndexRoute,
   CookRequestsIndexRoute: CookRequestsIndexRoute,
 }
 

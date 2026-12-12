@@ -8,8 +8,13 @@ import { formatPrice } from '#/lib/format'
 
 export function CartSummary({
   showCheckout = true,
+  discount = 0,
+  promoCode,
 }: {
   showCheckout?: boolean
+  /** Cents a promo code takes off the food (checkout preview). */
+  discount?: number
+  promoCode?: string
 }) {
   const cart = useCartView()
 
@@ -105,6 +110,20 @@ export function CartSummary({
         <span>Subtotal</span>
         <span className="tabular-nums">{formatPrice(cart.subtotal)}</span>
       </div>
+      {discount > 0 ? (
+        <>
+          <div className="mt-1.5 flex justify-between text-sm text-positive">
+            <span>{promoCode ? `Promo ${promoCode}` : 'Promo'}</span>
+            <span className="tabular-nums">-{formatPrice(discount)}</span>
+          </div>
+          <div className="mt-1.5 flex justify-between font-semibold text-fg">
+            <span>Food after promo</span>
+            <span className="tabular-nums">
+              {formatPrice(cart.subtotal - discount)}
+            </span>
+          </div>
+        </>
+      ) : null}
       <p className="mt-1 text-xs text-fg-muted">
         Delivery fee is added at checkout. You pay the kitchen directly.
       </p>
