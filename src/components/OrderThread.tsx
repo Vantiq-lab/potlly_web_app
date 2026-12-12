@@ -3,9 +3,12 @@ import { toast } from 'sonner'
 import {
   ChatCircleIcon,
   ClockIcon,
+  FlagIcon,
   PaperPlaneRightIcon,
 } from '@phosphor-icons/react'
+import { Button } from './ui/Button'
 import { Card } from './ui/Card'
+import { Modal } from './ui/Modal'
 import { formatTime } from './domain'
 import { cx } from '#/lib/cx'
 import { relativeTimeSince } from '#/lib/catalog-constants'
@@ -15,7 +18,7 @@ import {
   canMessage,
 } from '#/lib/order-messages'
 import type { MessageRole, OrderMessage } from '#/lib/order-messages'
-import { useOrderThread } from '#/lib/order-messages-client'
+import { reportOrderMessage, useOrderThread } from '#/lib/order-messages-client'
 import type { Order } from '#/lib/ordering'
 
 /**
@@ -37,6 +40,8 @@ export function OrderThread({
   const [loaded, setLoaded] = useState(false)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
+  const [reporting, setReporting] = useState<OrderMessage | null>(null)
+  const [reportBusy, setReportBusy] = useState(false)
   const open = canMessage(order)
   const listRef = useRef<HTMLDivElement>(null)
 
@@ -80,6 +85,23 @@ export function OrderThread({
     }
   }
 
+  async function report(message: OrderMessage) {
+    setReportBusy(true)
+    try {
+      await reportOrderMessage({
+        messageId: message.id,
+        kitchenId: order.kitchenId,
+        body: message.body,
+      })
+      setReporting(null)
+      toast.success('Reported. Thanks for letting us know')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not report that.')
+    } finally {
+      setReportBusy(false)
+    }
+  }
+
   return (
     <Card className="flex flex-col p-5 print:hidden">
       <h2 className="flex items-center gap-2 text-[15px] font-semibold text-fg">
@@ -105,7 +127,12 @@ export function OrderThread({
           </p>
         ) : (
           messages.map((m) => (
-            <MessageRow key={m.id} message={m} mine={m.senderRole === role} />
+            <MessageRow
+              key={m.id}
+              message={m}
+              mine={m.senderRole === role}
+              onReport={() => setReporting(m)}
+            />
           ))
         )}
       </div>
@@ -162,6 +189,35 @@ export function OrderThread({
           order ends.
         </p>
       )}
+
+      <Modal
+        open={reporting !== null}
+        onClose={() => setReporting(null)}
+        title="Report this message?"
+        description="We'll take a look and act if it breaks our guidelines. They won't know you reported it."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setReporting(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={reportBusy}
+              onClick={() => {
+                if (reporting) void report(reporting)
+              }}
+            >
+              {reportBusy ? 'Reporting...' : 'Report'}
+            </Button>
+          </>
+        }
+      >
+        {reporting ? (
+          <p className="rounded-tile bg-surface-hover px-3.5 py-2 text-sm whitespace-pre-wrap text-fg">
+            {reporting.body}
+          </p>
+        ) : null}
+      </Modal>
     </Card>
   )
 }
@@ -169,9 +225,12 @@ export function OrderThread({
 function MessageRow({
   message,
   mine,
+  onReport,
 }: {
   message: OrderMessage
   mine: boolean
+  /** Only the other side's sent text messages can be reported, as on mobile. */
+  onReport: () => void
 }) {
   if (message.kind === 'delay') {
     return (
@@ -207,8 +266,19 @@ function MessageRow({
       >
         {message.body}
       </p>
-      <span className="text-[11px] text-fg-muted">
+      <span className="flex items-center gap-2 text-[11px] text-fg-muted">
         {message.pending ? 'Sending...' : relativeTimeSince(message.createdAt)}
+        {!mine && !message.pending ? (
+          <button
+            type="button"
+            onClick={onReport}
+            aria-label="Report this message"
+            className="inline-flex items-center gap-1 rounded text-fg-subtle transition-colors hover:text-negative focus-visible:text-negative"
+          >
+            <FlagIcon size={11} />
+            Report
+          </button>
+        ) : null}
       </span>
     </div>
   )
