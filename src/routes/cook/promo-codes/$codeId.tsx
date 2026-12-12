@@ -180,7 +180,7 @@ function PromoForm({
         description="Customers type the code at checkout for money off the food."
         actions={
           <>
-            {existing ? (
+            {existing && !existing.hasOrders ? (
               <Button
                 variant="ghost"
                 icon={<TrashIcon size={16} />}
@@ -337,6 +337,12 @@ function PromoForm({
               checked={draft.isActive}
               onChange={(v) => set('isActive', v)}
             />
+            {existing?.hasOrders ? (
+              <p className="text-xs text-fg-muted">
+                This code has been used on orders, so it can't be deleted.
+                Switch off Active to pause it.
+              </p>
+            ) : null}
           </Card>
         </div>
 

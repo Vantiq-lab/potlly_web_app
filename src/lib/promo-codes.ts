@@ -44,6 +44,8 @@ export type PromoCode = PromoOffer & {
   completedUses: number
   /** Cents taken off completed orders. */
   discountGiven: number
+  /** On any order (even declined): it can be paused but not deleted. */
+  hasOrders: boolean
 }
 
 export const PROMO_CODE_RE = /^[A-Z0-9]{4,20}$/
@@ -117,10 +119,11 @@ export type PromoCodeRow = PromoOfferRow & {
   uses: number
   completed_uses: number
   discount_given: number
+  has_orders: boolean
 }
 
 export const PROMO_CODE_COLUMNS =
-  'id, kitchen_id, code, kind, value, min_subtotal, starts_at, ends_at, max_uses, per_customer_limit, is_active, label, created_by, created_at, uses, completed_uses, discount_given'
+  'id, kitchen_id, code, kind, value, min_subtotal, starts_at, ends_at, max_uses, per_customer_limit, is_active, label, created_by, created_at, uses, completed_uses, discount_given, has_orders'
 
 function rowToOffer(row: PromoOfferRow): PromoOffer {
   return {
@@ -147,6 +150,7 @@ export function rowToPromoCode(row: PromoCodeRow): PromoCode {
     uses: row.uses,
     completedUses: row.completed_uses,
     discountGiven: row.discount_given,
+    hasOrders: row.has_orders,
   }
 }
 
@@ -160,7 +164,11 @@ export async function checkPromoCode(
     p_code: normalizePromoCode(code),
   })
   if (error) throw error
-  return rowToOffer(data as PromoOfferRow)
+  // A code that can't be used comes back as { error } (not an exception), so
+  // the server can count wrong guesses.
+  const row = data as PromoOfferRow & { error?: string }
+  if (row.error) throw new Error(row.error)
+  return rowToOffer(row)
 }
 
 // --- the cook's editor ---------------------------------------------------
