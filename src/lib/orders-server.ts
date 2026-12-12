@@ -107,3 +107,33 @@ export const fetchRequestedCount = createServerFn({ method: 'GET' })
     if (error) throw new Error(error.message)
     return count ?? 0
   })
+
+/**
+ * The signed-in chef's orders placed in the last `days` days, for Analytics.
+ * Pass twice the window to compare it with the one before. RLS limits orders
+ * to the owner's kitchen; the kitchen filter keeps the query honest.
+ */
+export const fetchKitchenOrdersSince = createServerFn({ method: 'GET' })
+  .validator((days: number) => Math.min(Math.max(Math.round(days), 1), 62))
+  .handler(async ({ data: days }): Promise<Order[]> => {
+    const supabase = getSupabaseServerClient()
+    const { data: auth } = await supabase.auth.getUser()
+    if (!auth.user) return []
+    const { data: kitchen, error: kitchenError } = await supabase
+      .from('kitchens')
+      .select('id')
+      .eq('owner_id', auth.user.id)
+      .maybeSingle<{ id: string }>()
+    if (kitchenError) throw new Error(kitchenError.message)
+    if (!kitchen) return []
+
+    const since = new Date(Date.now() - days * 86_400_000).toISOString()
+    const { data, error } = await supabase
+      .from('orders')
+      .select(ORDER_COLUMNS)
+      .eq('kitchen_id', kitchen.id)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+    if (error) throw new Error(error.message)
+    return (data as unknown as OrderRow[]).map((r) => rowToOrder(r))
+  })
