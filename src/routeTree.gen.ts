@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as StoreRouteImport } from './routes/_store'
 import { Route as CookRouteImport } from './routes/cook'
+import { Route as AuthEmailPreferencesRouteImport } from './routes/_auth/email-preferences'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
@@ -87,6 +88,11 @@ const CookRoute = CookRouteImport.update({
   id: '/cook',
   path: '/cook',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthEmailPreferencesRoute = AuthEmailPreferencesRouteImport.update({
+  id: '/email-preferences',
+  path: '/email-preferences',
+  getParentRoute: () => AuthRoute,
 } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   id: '/forgot-password',
@@ -405,6 +411,7 @@ const StoreKitchenIdDishDishIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof StoreIndexRoute
   '/cook': typeof CookRouteWithChildren
+  '/email-preferences': typeof AuthEmailPreferencesRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/sign-in': typeof AuthSignInRoute
@@ -469,6 +476,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof StoreIndexRoute
+  '/email-preferences': typeof AuthEmailPreferencesRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/sign-in': typeof AuthSignInRoute
@@ -533,6 +541,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_store': typeof StoreRouteWithChildren
   '/cook': typeof CookRouteWithChildren
+  '/_auth/email-preferences': typeof AuthEmailPreferencesRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_auth/sign-in': typeof AuthSignInRoute
@@ -601,6 +610,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/cook'
+    | '/email-preferences'
     | '/forgot-password'
     | '/reset-password'
     | '/sign-in'
@@ -665,6 +675,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/email-preferences'
     | '/forgot-password'
     | '/reset-password'
     | '/sign-in'
@@ -728,6 +739,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_store'
     | '/cook'
+    | '/_auth/email-preferences'
     | '/_auth/forgot-password'
     | '/_auth/reset-password'
     | '/_auth/sign-in'
@@ -820,6 +832,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/cook'
       preLoaderRoute: typeof CookRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_auth/email-preferences': {
+      id: '/_auth/email-preferences'
+      path: '/email-preferences'
+      fullPath: '/email-preferences'
+      preLoaderRoute: typeof AuthEmailPreferencesRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_auth/forgot-password': {
       id: '/_auth/forgot-password'
@@ -1259,6 +1278,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthRouteChildren {
+  AuthEmailPreferencesRoute: typeof AuthEmailPreferencesRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthSignInRoute: typeof AuthSignInRoute
@@ -1267,6 +1287,7 @@ interface AuthRouteChildren {
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthEmailPreferencesRoute: AuthEmailPreferencesRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthSignInRoute: AuthSignInRoute,

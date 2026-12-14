@@ -29,7 +29,6 @@ function Notifications() {
   return (
     <div className="flex flex-col gap-4">
       <NotificationPrefsCards
-        userId={session.userId}
         initial={prefs}
         groups={NOTIFICATION_GROUPS.map((group) => ({
           title: group.replace('&', 'and'),

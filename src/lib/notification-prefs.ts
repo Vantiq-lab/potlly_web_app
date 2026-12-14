@@ -3,17 +3,24 @@
  * Chefs see every option; customers only `productNews`
  * (`CUSTOMER_NOTIFICATION_OPTIONS`).
  *
- * Three are enforced so far: `newOrders` and `customRequests` (push, via the
- * `notify-order` Edge Function) and `productNews`, the opt-in for promotional admin announcements
- * (checked in `admin_private.notification_recipients`). The rest persist the
+ * Four are enforced so far: `newOrders` and `customRequests` (push, via the
+ * `notify-order` Edge Function), `emailOrders` (the order and custom-request
+ * emails `notify-order` sends; the emails' unsubscribe link turns it off
+ * through `unsubscribe_order_emails`) and `productNews`, the opt-in for
+ * promotional admin announcements (checked in
+ * `admin_private.notification_recipients`). The rest persist the
  * chef's intent until their delivery lands. `normalizeNotificationPrefs` fills
  * missing keys from `DEFAULT_NOTIFICATION_PREFS`, so an empty `{}` is a valid
  * value.
+ *
+ * Saves go through `set_notification_pref`, one key at a time; its list of
+ * accepted keys mirrors `NotificationKey` — change both together.
  */
 
 export type NotificationKey =
   | 'newOrders'
   | 'customRequests'
+  | 'emailOrders'
   | 'reviews'
   | 'menuTips'
   | 'weeklySummary'
@@ -42,6 +49,12 @@ export const NOTIFICATION_OPTIONS: {
     group: 'Orders & reviews',
   },
   {
+    key: 'emailOrders',
+    label: 'Order emails',
+    hint: 'An email for new orders, cancellations, custom requests and bookings',
+    group: 'Orders & reviews',
+  },
+  {
     key: 'reviews',
     label: 'New reviews',
     hint: 'When someone leaves a review for your kitchen',
@@ -67,12 +80,17 @@ export const NOTIFICATION_OPTIONS: {
   },
 ]
 
-/** What a customer can turn on. Off by default, like every `productNews`. */
+/** What a customer can switch. Order emails start on; news starts off. */
 export const CUSTOMER_NOTIFICATION_OPTIONS: {
   key: NotificationKey
   label: string
   hint: string
 }[] = [
+  {
+    key: 'emailOrders',
+    label: 'Order emails',
+    hint: 'A receipt when you order, and an email when it’s accepted, declined or cancelled, or a cook quotes on your request',
+  },
   {
     key: 'productNews',
     label: 'News and offers',
@@ -89,6 +107,7 @@ export const NOTIFICATION_GROUPS: NotificationGroup[] = [
 export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   newOrders: true,
   customRequests: true,
+  emailOrders: true,
   reviews: true,
   menuTips: true,
   weeklySummary: true,
