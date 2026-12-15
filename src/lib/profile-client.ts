@@ -1,5 +1,6 @@
 import { getSupabaseBrowserClient } from './supabase/client'
-import type { NotificationPrefs } from './notification-prefs'
+import { normalizeNotificationPrefs } from './notification-prefs'
+import type { NotificationKey, NotificationPrefs } from './notification-prefs'
 
 /**
  * Browser writes to the signed-in user's own account. `profiles: update own`
@@ -28,16 +29,22 @@ export async function updateMyName(userId: string, fullName: string) {
   if (authError) throw new Error(authError.message)
 }
 
-/** Replace `profiles.notification_prefs` (mobile's profile-store setNotification). */
-export async function saveNotificationPrefs(
-  userId: string,
-  prefs: NotificationPrefs,
-) {
-  const { error } = await getSupabaseBrowserClient()
-    .from('profiles')
-    .update({ notification_prefs: prefs })
-    .eq('id', userId)
+/**
+ * Set one notification toggle through `set_notification_pref` (mobile's
+ * profile-store setNotification) and return the saved settings. One key at a
+ * time, so a save never overwrites a setting changed elsewhere, such as order
+ * emails turned off from an email's unsubscribe link.
+ */
+export async function setNotificationPref(
+  key: NotificationKey,
+  enabled: boolean,
+): Promise<NotificationPrefs> {
+  const { data, error } = await getSupabaseBrowserClient().rpc(
+    'set_notification_pref',
+    { p_key: key, p_enabled: enabled },
+  )
   if (error) throw new Error(error.message)
+  return normalizeNotificationPrefs(data)
 }
 
 /**

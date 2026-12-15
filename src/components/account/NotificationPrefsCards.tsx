@@ -7,22 +7,20 @@ import type {
   NotificationKey,
   NotificationPrefs,
 } from '#/lib/notification-prefs'
-import { saveNotificationPrefs } from '#/lib/profile-client'
+import { setNotificationPref } from '#/lib/profile-client'
 
 type Option = { key: NotificationKey; label: string; hint: string }
 
 /**
  * Cards of notification switches backed by `profiles.notification_prefs`, one
- * per group, sharing one copy of the prefs (each save writes the whole
- * object). Each switch saves straight away and flips back if the save fails,
- * like mobile's profile-store `setNotification`.
+ * per group, sharing one copy of the prefs. Each switch saves only its own key
+ * (`set_notification_pref`) straight away, takes the saved settings back, and
+ * flips back if the save fails, like mobile's profile-store `setNotification`.
  */
 export function NotificationPrefsCards({
-  userId,
   initial,
   groups,
 }: {
-  userId: string
   initial: NotificationPrefs
   groups: { title?: string; options: Option[] }[]
 }) {
@@ -31,10 +29,9 @@ export function NotificationPrefsCards({
 
   async function onChange(key: NotificationKey, enabled: boolean) {
     const previous = prefs
-    const next = { ...prefs, [key]: enabled }
-    setPrefs(next)
+    setPrefs({ ...prefs, [key]: enabled })
     try {
-      await saveNotificationPrefs(userId, next)
+      setPrefs(await setNotificationPref(key, enabled))
       await router.invalidate()
     } catch (err) {
       setPrefs(previous)

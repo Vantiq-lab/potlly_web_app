@@ -22,11 +22,10 @@ function Prefs() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         title="Email and news"
-        description="Updates about your orders always reach you. This is only for news from Potlly."
+        description="Order updates always reach you in the app. Choose whether they also come by email, and whether you get news from Potlly."
       />
       {prefs && session ? (
         <NotificationPrefsCards
-          userId={session.userId}
           initial={prefs}
           groups={[{ options: CUSTOMER_NOTIFICATION_OPTIONS }]}
         />
